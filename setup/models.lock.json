@@ -1,0 +1,227 @@
+{
+ "about": "Every model file the lab can download: the publisher's repository on huggingface.co, the exact commit, and the size and SHA-256 the file must have. setup/fetch_models.py downloads by profile and keeps a file only if both match. dest is relative to the models folder.",
+ "profiles": {
+  "swarm": "Agent Swarm: four small models that run several at once, plus the offline voice model for Speak.",
+  "chat": "AI Models launcher: stock Qwen 4 35B and stock Inkling 2 Mini.",
+  "uncensored": "AI Models launcher, opt-in: Qwen 4, Inkling 2 Mini and Gemma 4 31B with refusals removed by third parties.",
+  "coding": "Optional OpenCode coding workers (llama-swap entry swarm-inkling): a small adapter that goes on top of the chat profile's stock Inkling 2 Mini."
+ },
+ "files": [
+  {
+   "profile": "swarm",
+   "repo": "google/gemma-4-12B-it-qat-q4_0-gguf",
+   "commit": "29d097773436b69ff9feafd636ab4cf873786537",
+   "path": "gemma-4-12b-it-qat-q4_0.gguf",
+   "dest": "google__gemma-4-12B-it-qat-q4_0-gguf/gemma-4-12b-it-qat-q4_0.gguf",
+   "size": 6975879296,
+   "sha256": "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b"
+  },
+  {
+   "profile": "swarm",
+   "repo": "google/gemma-4-12B-it-qat-q4_0-gguf",
+   "commit": "29d097773436b69ff9feafd636ab4cf873786537",
+   "path": "mmproj-gemma-4-12b-it-qat-q4_0.gguf",
+   "dest": "google__gemma-4-12B-it-qat-q4_0-gguf/mmproj-gemma-4-12b-it-qat-q4_0.gguf",
+   "size": 175115616,
+   "sha256": "cb018338a7538a9814d994bfe54644c71eb7ed54e31eae2f721e45fd3c260da7"
+  },
+  {
+   "profile": "swarm",
+   "repo": "unsloth/Qwen3.5-9B-GGUF",
+   "commit": "3885219b6810b007914f3a7950a8d1b469d598a5",
+   "path": "Qwen3.5-9B-Q4_K_M.gguf",
+   "dest": "unsloth__Qwen3.5-9B-GGUF/Qwen3.5-9B-Q4_K_M.gguf",
+   "size": 5680522464,
+   "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+  },
+  {
+   "profile": "swarm",
+   "repo": "unsloth/Qwen3.5-9B-GGUF",
+   "commit": "3885219b6810b007914f3a7950a8d1b469d598a5",
+   "path": "mmproj-F16.gguf",
+   "dest": "unsloth__Qwen3.5-9B-GGUF/mmproj-F16.gguf",
+   "size": 918166080,
+   "sha256": "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f"
+  },
+  {
+   "profile": "swarm",
+   "repo": "nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB",
+   "commit": "f42033d1f1cbbb6c01610ee05d33644e7a611f49",
+   "path": "Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf",
+   "dest": "nvidia__NVIDIA-Nemotron-3.5-Bolt-E4B-4GB/Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf",
+   "size": 6180446624,
+   "sha256": "813360d24b7a366bd376f6ad479d4064d33c00568a9ca69eee514832f31f6514"
+  },
+  {
+   "profile": "swarm",
+   "repo": "nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB",
+   "commit": "f42033d1f1cbbb6c01610ee05d33644e7a611f49",
+   "path": "Nemotron-3.5-Bolt-E4B-mmproj-BF16.gguf",
+   "dest": "nvidia__NVIDIA-Nemotron-3.5-Bolt-E4B-4GB/Nemotron-3.5-Bolt-E4B-mmproj-BF16.gguf",
+   "size": 991551840,
+   "sha256": "c63a6789192d19d8880b0a63c2d56cbda10a3e8f647ed3fd25deceb0bd00244b"
+  },
+  {
+   "profile": "swarm",
+   "repo": "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF",
+   "commit": "f0da1097633dd7c2f5733e4077cff861be122245",
+   "path": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+   "dest": "ISTA-DASLab__Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+   "size": 11425259648,
+   "sha256": "8a3515374c3cd9b65a1677b17e805bb1e32df8e98756e5f0d2fe1837d62aa4cb"
+  },
+  {
+   "profile": "swarm",
+   "repo": "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF",
+   "commit": "f0da1097633dd7c2f5733e4077cff861be122245",
+   "path": "mmproj-Inkling-2-Mini-BF16.gguf",
+   "dest": "ISTA-DASLab__Inkling-2-Mini-GSQ-RCO-GGUF/mmproj-Inkling-2-Mini-BF16.gguf",
+   "size": 641806176,
+   "sha256": "4f8608d079a581c585b502b456630d935066e2382c53aa4b2aef0a231505b4ba"
+  },
+  {
+   "profile": "swarm",
+   "repo": "Systran/faster-whisper-small.en",
+   "commit": "d1d751a5f8271d482d14ca55d9e2deeebbae577f",
+   "path": "config.json",
+   "dest": "Systran__faster-whisper-small.en/config.json",
+   "size": 2657,
+   "sha256": "666a9605530ac1f61fa8177f3702b4dacec9966749e42610839fcc32661d5fae"
+  },
+  {
+   "profile": "swarm",
+   "repo": "Systran/faster-whisper-small.en",
+   "commit": "d1d751a5f8271d482d14ca55d9e2deeebbae577f",
+   "path": "model.bin",
+   "dest": "Systran__faster-whisper-small.en/model.bin",
+   "size": 483545366,
+   "sha256": "62b2a45b05ee59acb4a5341b33ee35e041395d378d418a18acfe4c9e768ee37a"
+  },
+  {
+   "profile": "swarm",
+   "repo": "Systran/faster-whisper-small.en",
+   "commit": "d1d751a5f8271d482d14ca55d9e2deeebbae577f",
+   "path": "tokenizer.json",
+   "dest": "Systran__faster-whisper-small.en/tokenizer.json",
+   "size": 2128466,
+   "sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df"
+  },
+  {
+   "profile": "swarm",
+   "repo": "Systran/faster-whisper-small.en",
+   "commit": "d1d751a5f8271d482d14ca55d9e2deeebbae577f",
+   "path": "vocabulary.txt",
+   "dest": "Systran__faster-whisper-small.en/vocabulary.txt",
+   "size": 422309,
+   "sha256": "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf"
+  },
+  {
+   "profile": "chat",
+   "repo": "unsloth/Inkling-2-Mini-GGUF",
+   "commit": "8078d149286eec7193795413b9e0643da6d11fa1",
+   "path": "Inkling-2-Mini-UD-Q4_K_M.gguf",
+   "dest": "unsloth__Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_M.gguf",
+   "size": 16610544608,
+   "sha256": "78fcedcf93c5d1bfe83e225513b71392bb52259be0eaa5f8899c856a2e5834ae"
+  },
+  {
+   "profile": "chat",
+   "repo": "unsloth/Inkling-2-Mini-GGUF",
+   "commit": "8078d149286eec7193795413b9e0643da6d11fa1",
+   "path": "mmproj-F16.gguf",
+   "dest": "unsloth__Inkling-2-Mini-GGUF/mmproj-F16.gguf",
+   "size": 639348160,
+   "sha256": "3bff75ffeb2d6e0371ba7bd42e30d26a7d98aea681fa44b03b5a20891cfa2c5f"
+  },
+  {
+   "profile": "uncensored",
+   "repo": "AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
+   "commit": "2e6b4ff97f7db71b30bf472fb76d7bf66b60f9c8",
+   "path": "Inkling-2-Mini-Uncensored-AD-Q4_K.gguf",
+   "dest": "AtomicChat__Inkling-2-Mini-Uncensored-GGUF/Inkling-2-Mini-Uncensored-AD-Q4_K.gguf",
+   "size": 16525559776,
+   "sha256": "36e99f1f56ca33cb356f19d7e3822938f65af1cde978ad13170238928d4c955f"
+  },
+  {
+   "profile": "uncensored",
+   "repo": "AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
+   "commit": "2e6b4ff97f7db71b30bf472fb76d7bf66b60f9c8",
+   "path": "mmproj-Inkling-2-Mini-Uncensored-F16.gguf",
+   "dest": "AtomicChat__Inkling-2-Mini-Uncensored-GGUF/mmproj-Inkling-2-Mini-Uncensored-F16.gguf",
+   "size": 639348448,
+   "sha256": "5a72e0b6e2bef13c3f455f4edb85df0c752b92ff76ab46af879eae088163efe6"
+  },
+  {
+   "profile": "chat",
+   "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+   "commit": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+   "path": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+   "dest": "unsloth__Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+   "size": 23664328800,
+   "sha256": "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433"
+  },
+  {
+   "profile": "chat",
+   "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+   "commit": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+   "path": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+   "dest": "unsloth__Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+   "size": 11520258240,
+   "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+  },
+  {
+   "profile": "chat",
+   "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+   "commit": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+   "path": "mmproj-F16.gguf",
+   "dest": "unsloth__Qwen4-35B-A3B-GGUF/mmproj-F16.gguf",
+   "size": 899283200,
+   "sha256": "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6"
+  },
+  {
+   "profile": "uncensored",
+   "repo": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+   "commit": "4facfd43a2c7e86ceca5197a7a20f86cee0939b5",
+   "path": "Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf",
+   "dest": "AtomicChat__Qwen4-35B-A3B-Uncensored-GGUF/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf",
+   "size": 24496398624,
+   "sha256": "0348b2cef11d8364a3c24da4ff85bcedda56e1d2bf32a8c6920f3045b107eb82"
+  },
+  {
+   "profile": "uncensored",
+   "repo": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+   "commit": "4facfd43a2c7e86ceca5197a7a20f86cee0939b5",
+   "path": "Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00002-of-00002.gguf",
+   "dest": "AtomicChat__Qwen4-35B-A3B-Uncensored-GGUF/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00002-of-00002.gguf",
+   "size": 14080315584,
+   "sha256": "4efe6316660dd33f098820555c7f94b5c4d8c895421185b228314be08c8fd651"
+  },
+  {
+   "profile": "uncensored",
+   "repo": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+   "commit": "4facfd43a2c7e86ceca5197a7a20f86cee0939b5",
+   "path": "mmproj-Qwen4-35B-A3B-F16.gguf",
+   "dest": "AtomicChat__Qwen4-35B-A3B-Uncensored-GGUF/mmproj-Qwen4-35B-A3B-F16.gguf",
+   "size": 899283104,
+   "sha256": "2cbab98319622627295d8bc182e79e504e5417c868633119fe1c0037561f1855"
+  },
+  {
+   "profile": "uncensored",
+   "repo": "mradermacher/gemma-4-31B-it-heretic-GGUF",
+   "commit": "e7af550f408ef0d55644cd0bf65a188c738c6104",
+   "path": "gemma-4-31B-it-heretic.Q4_K_M.gguf",
+   "dest": "mradermacher__gemma-4-31B-it-heretic-GGUF/gemma-4-31B-it-heretic.Q4_K_M.gguf",
+   "size": 18687058048,
+   "sha256": "837b6b70eb6e27107201972e11c59e53f2d00d299b2efe6b658786886ad56187"
+  },
+  {
+   "profile": "coding",
+   "repo": "harness-hub/Inkling-2-Mini-opencode-adapted-GGUF",
+   "commit": "4b8e61ec007e285a7c108aa3df8d9a5d21277039",
+   "path": "Inkling-2-Mini-opencode-adapted-lora-F16.gguf",
+   "dest": "harness-hub__Inkling-2-Mini-opencode-adapted-GGUF/Inkling-2-Mini-opencode-adapted-lora-F16.gguf",
+   "size": 26752000,
+   "sha256": "792930cc638acb5c8de68183e00c66ce08d0470a98129ee6295a273c381e9f3b"
+  }
+ ]
+}

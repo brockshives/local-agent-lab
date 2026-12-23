@@ -1,0 +1,189 @@
+{
+ "name": "acceptance",
+ "goal": "Prove the swarm can finish mixed small jobs unattended: newspaper notices to records, functions to a spec, Blender scenes to measurements, and a quoted web fact.",
+ "constraints": [
+  "Use only the material given and the tools provided.",
+  "Do not guess: if the material does not say it, leave it out as the task instructs."
+ ],
+ "done_when": [
+  "every node's scripted check exits 0",
+  "nodes that fail on every rung of the ladder are listed in run/ESCALATED.md"
+ ],
+ "join": "settled",
+ "net": {
+  "allow": [
+   "en.wikipedia.org"
+  ]
+ },
+ "budget": {
+  "max_attempts": 3,
+  "max_minutes": 90,
+  "max_turns": 16,
+  "max_tokens_per_turn": 6000
+ },
+ "nodes": [
+  {
+   "foreach": "inputs/notices.jsonl",
+   "id": "extract-{{item.id}}",
+   "prompt": "Read inputs/notices/{{item.id}}.txt, an old newspaper death notice (scanned, so a few letters may be wrong).\nWrite record.json with exactly these keys for the person who died:\n- \"name\": full name in normal capitalisation, without Mr./Mrs. and without the occupation\n- \"death_date\": the date of death as YYYY-MM-DD. \"inst.\" means the month of the newspaper's own date; \"ult.\" means the month before it\n- \"age\": whole completed years as a number. \"in her 81st year\" means 80\n- \"place\": the town where the person died, spelled correctly\n- \"spouse\": the husband's or wife's given name as printed, or null if none is mentioned\n- \"children\": list of the children's given names as printed, [] if none are named\nUse only what the notice says.",
+   "outputs": [
+    "record.json"
+   ],
+   "check": {
+    "cmd": [
+     "{python}",
+     "-I",
+     "checks/check_record.py",
+     "{work}",
+     "{item}"
+    ]
+   }
+  },
+  {
+   "id": "rollup",
+   "needs": [
+    "extract-c01",
+    "extract-c02",
+    "extract-c03",
+    "extract-c04",
+    "extract-c05",
+    "extract-c06"
+   ],
+   "prompt": "The finished records are in deps/<step>/record.json (six of them; use list_files with folder 'deps'). Write family.csv with the header line name,death_date,age,place and one line per person, sorted by death_date with the oldest first. Copy the values exactly from the records.",
+   "outputs": [
+    "family.csv"
+   ],
+   "check": {
+    "cmd": [
+     "{python}",
+     "-I",
+     "checks/check_rollup.py",
+     "{work}"
+    ]
+   }
+  },
+  {
+   "id": "code-parse_duration",
+   "prompt": "Write solution.py with a function parse_duration(text) that returns a whole number of seconds.\nRules: the text is one or more parts, each a whole number followed by a unit d, h, m or s (days, hours, minutes, seconds), optionally separated by spaces: '1h30m' -> 5400, '2d 3h' -> 183600, '45s' -> 45. A bare whole number with no unit is seconds: '90' -> 90. Upper-case units are fine. Leading and trailing spaces are ignored. Anything else (empty text, unknown unit, a unit without a number, a decimal, a negative number, a repeated unit such as '1h2h') raises ValueError. Standard library only.",
+   "outputs": [
+    "solution.py"
+   ],
+   "check": {
+    "cmd": [
+     "{python}",
+     "-I",
+     "checks/run_code_test.py",
+     "{work}",
+     "parse_duration"
+    ]
+   }
+  },
+  {
+   "id": "code-merge_intervals",
+   "prompt": "Write solution.py with a function merge_intervals(intervals) that takes a list of (start, end) pairs of whole numbers and returns a new list of (start, end) tuples, sorted by start, where overlapping or touching intervals are merged: [(1,3),(2,6),(8,10)] -> [(1,6),(8,10)] and [(1,2),(2,3)] -> [(1,3)]. Input order is arbitrary and the input list must not be changed. An empty list returns []. If any pair has start greater than end, raise ValueError. Standard library only.",
+   "outputs": [
+    "solution.py"
+   ],
+   "check": {
+    "cmd": [
+     "{python}",
+     "-I",
+     "checks/run_code_test.py",
+     "{work}",
+     "merge_intervals"
+    ]
+   }
+  },
+  {
+   "id": "code-normalize_name",
+   "prompt": "Write solution.py with a function normalize_name(text) for a family-tree index.\nInput is either 'SURNAME, Given Names' or 'Given Names Surname' with messy spacing and capitals. Return 'Given Names Surname' with single spaces and each word capitalised (first letter upper, rest lower). Two exceptions inside any word: a word starting with 'mc' becomes 'Mc' plus a capital (mcdonald -> McDonald), and a word starting with \"o'\" becomes \"O'\" plus a capital (o'neil -> O'Neil). A single letter followed by a full stop is an initial and stays upper-case with its full stop ('a.' -> 'A.'). Examples: '  mcDONALD,  john  a. ' -> 'John A. McDonald'; 'mary ANN o'neil' -> \"Mary Ann O'Neil\"; 'BLAIR, james kennedy' -> 'James Kennedy Blair'. Empty or blank text raises ValueError. Standard library only.",
+   "outputs": [
+    "solution.py"
+   ],
+   "check": {
+    "cmd": [
+     "{python}",
+     "-I",
+     "checks/run_code_test.py",
+     "{work}",
+     "normalize_name"
+    ]
+   }
+  },
+  {
+   "id": "blender-table",
+   "tools": [
+    "list_files",
+    "read_file",
+    "write_file",
+    "blender_run",
+    "finish"
+   ],
+   "prompt": "Build a simple table in Blender. A box named Top measuring 1.2 (X) by 0.8 (Y) by 0.05 (Z) whose upper face is at height 0.75. Four square legs named Leg1, Leg2, Leg3, Leg4, each 0.05 by 0.05 in cross-section, standing on the floor (Z = 0) and reaching exactly up to the underside of Top, one in each corner and fully inside the outline of Top. Blender starts with a default Cube, Camera and Light: delete the Cube. Units are metres, Z is up. Name each object exactly as given (set obj.name). The script must end by saving the scene with bpy.ops.wm.save_as_mainfile(filepath='scene.blend'). Use only bpy, bmesh, mathutils and math; do not import os or sys. Write the script to build.py, run it with blender_run, read the output, fix any error, then call finish.",
+   "outputs": [
+    "build.py",
+    "scene.blend"
+   ],
+   "check": {
+    "cmd": [
+     "{blender}",
+     "--background",
+     "{work}/scene.blend",
+     "--python-exit-code",
+     "1",
+     "--python",
+     "{job}/checks/check_table.py"
+    ]
+   }
+  },
+  {
+   "id": "blender-stairs",
+   "tools": [
+    "list_files",
+    "read_file",
+    "write_file",
+    "blender_run",
+    "finish"
+   ],
+   "prompt": "Build a straight flight of five steps in Blender. Each step is a box 1.0 wide (X), 0.3 deep (Y) and 0.18 high (Z), named Step1 to Step5. Step1 starts at Y = 0 and sits on the floor, so its upper face is at height 0.18. Each next step starts 0.3 further along Y and its upper face is 0.18 higher than the one before (Step5's upper face is at 0.90). Blender starts with a default Cube, Camera and Light: delete the Cube. Units are metres, Z is up. Name each object exactly as given (set obj.name). The script must end by saving the scene with bpy.ops.wm.save_as_mainfile(filepath='scene.blend'). Use only bpy, bmesh, mathutils and math; do not import os or sys. Write the script to build.py, run it with blender_run, read the output, fix any error, then call finish.",
+   "outputs": [
+    "build.py",
+    "scene.blend"
+   ],
+   "check": {
+    "cmd": [
+     "{blender}",
+     "--background",
+     "{work}/scene.blend",
+     "--python-exit-code",
+     "1",
+     "--python",
+     "{job}/checks/check_stairs.py"
+    ]
+   }
+  },
+  {
+   "id": "fetch-quote",
+   "tools": [
+    "list_files",
+    "read_file",
+    "write_file",
+    "fetch_url",
+    "finish"
+   ],
+   "prompt": "Fetch https://en.wikipedia.org/wiki/Ayr with fetch_url (the page is long; read further pages with offset if you need to). Find a sentence that mentions the River Ayr. Write fact.json with exactly three keys: \"source_url\" (the exact URL you fetched), \"quote\" (that sentence, copied character for character from the fetched text, at least 40 characters), and \"claim\" (one sentence in your own words saying what the quote tells us).",
+   "outputs": [
+    "fact.json"
+   ],
+   "check": {
+    "cmd": [
+     "{python}",
+     "-I",
+     "checks/check_quote.py",
+     "{work}",
+     "{job}"
+    ]
+   }
+  }
+ ]
+}

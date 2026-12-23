@@ -1,0 +1,1347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Swarm</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #1a1b1e; --panel: #24262b; --panel2: #1f2126; --line: #34373e; --text: #eceef2; --dim: #9aa0ab;
+    --accent: #6aa9ff; --good: #37c978; --warn: #f0b547; --bad: #f0605d; --add: #8b6cf6; --think: #c9a27e;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 24px; margin: 0; letter-spacing: .2px; }
+  h2 { font-size: 15px; margin: 26px 0 10px; font-weight: 600; }
+  h2 .n { color: var(--dim); margin-right: 10px; font-variant-numeric: tabular-nums; }
+  .pill { padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #2d3036; color: var(--dim); }
+  .pill.up { background: #123b25; color: #7ee2a8; }
+  .pill.busy { background: #3d3212; color: #ffd98a; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .meters { display: grid; gap: 12px; }
+  .meter { display: grid; grid-template-columns: 92px 1fr; gap: 6px 14px; align-items: center; }
+  .meter .name { font-weight: 600; }
+  .meter .sub { grid-column: 2; color: var(--dim); font-size: 12.5px; }
+  .bar { height: 18px; border-radius: 6px; background: #1b1d20; border: 1px solid var(--line); overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; transition: width .4s; }
+  .bar .used { background: linear-gradient(90deg, #2f6fd6, #6aa9ff); }
+  .bar .add { background: repeating-linear-gradient(135deg, #8b6cf6 0 6px, #6d43d8 6px 12px); }
+  .bar .over { background: repeating-linear-gradient(135deg, #f0605d 0 6px, #b91c1c 6px 12px); }
+  .ok { color: #7ee2a8; } .no { color: #ff9a9a; } .est { color: var(--warn); }
+  .legend { display: flex; gap: 18px; color: var(--dim); font-size: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .legend b { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .banner { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: #33270d; border: 1px solid #6b5216; color: #ffe2a0; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  button { font: inherit; color: var(--text); background: #2d2f36; border: 1px solid var(--line); border-radius: 10px; padding: 9px 16px; cursor: pointer; }
+  button:hover { border-color: #575b68; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.go { background: var(--good); border-color: var(--good); color: #052e14; font-weight: 700; }
+  button.stop { background: #3a1518; border-color: #7f1d1d; color: #ffb4b4; }
+  .count button { width: 62px; height: 54px; font-size: 20px; font-weight: 700; }
+  .sel { border-color: var(--accent) !important; background: #2f3238 !important; box-shadow: 0 0 0 1px var(--accent) inset; }
+  .lineups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .lineup { cursor: pointer; }
+  .lineup h3 { margin: 0 0 4px; font-size: 15px; }
+  .lineup p { margin: 0 0 8px; color: var(--dim); font-size: 13px; }
+  .lineup p.what { color: var(--text); }
+  .lineup p b { color: #d1d4db; font-weight: 600; }
+  .lineup .cost { margin-top: 6px; padding-top: 8px; border-top: 1px solid #2b2d33; font-size: 12.5px; font-weight: 600; }
+  .lineup .cost.ok { color: #7ee2a8; } .lineup .cost.no { color: #ff9a9a; }
+  .guide { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); color: var(--dim); font-size: 13px; }
+  .guide b { color: var(--text); }
+  .custom { display: none; margin-top: 12px; }
+  .custom .pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 10px; }
+  .custom label { display: block; font-size: 12.5px; color: var(--dim); }
+  .custom label b { display: block; color: var(--text); font-size: 13px; margin-bottom: 2px; }
+  .custom select { width: 100%; min-width: 0; margin-top: 6px; }
+  .custom .err { color: #ff9a9a; margin-top: 8px; font-size: 13px; }
+  .tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #123b25; color: #7ee2a8; margin-left: 6px; vertical-align: 2px; }
+  .chip { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; background: #2d3036; color: #d1d4db; margin: 0 6px 6px 0; }
+  .summary { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); }
+  select { font: inherit; color: var(--text); background: #1f2125; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; min-width: 220px; }
+  .workers { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; }
+  .worker .head { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--dim); }
+  .worker .head b { color: var(--text); }
+  .upbar { display: none; margin-top: 16px; padding: 10px 14px; border-radius: 12px; background: #0f2a1c; border: 1px solid #1d5a38; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
+  .upbar b { color: #9ff0c0; }
+  body.up .upbar { display: flex; }
+  .fold { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 4px; }
+  .fold > summary { cursor: pointer; font-weight: 600; font-size: 14.5px; padding: 10px 0; }
+  .fold > summary .muted { font-weight: 400; font-size: 12.5px; margin-left: 8px; }
+  .chat { margin-top: 16px; padding: 16px; }
+  .msg .who { font-size: 12px; font-weight: 700; margin-bottom: 4px; letter-spacing: .3px; }
+  .msg.you .who { color: #8fc0ff; } .msg.fm .who { color: var(--think); }
+  .msg .body { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; background: var(--panel2); }
+  .msg.you .body { background: #2a2c32; white-space: pre-wrap; }
+  .msg.you { margin-bottom: 10px; }
+  .msg .working { color: var(--think); font-weight: 600; }
+  .msg .working .muted { font-weight: 400; }
+  .msg .spin { display: inline-block; animation: pulse 1.6s ease-in-out infinite; }
+  .msg .gist { margin-top: 8px; font: italic 13.5px/1.5 "Segoe UI", sans-serif; color: #d69a78; min-height: 22px; }
+  .msg pre.plain { margin: 8px 0 0; white-space: pre-wrap; word-break: break-word; font: 13.5px/1.55 "Segoe UI", sans-serif; }
+  .msg .small { font-size: 12.5px; } .msg .q { color: #ffd98a; margin-top: 8px; }
+  .msg .planfold { margin-bottom: 10px; } .msg .planfold summary { cursor: pointer; color: var(--dim); font-size: 12.5px; }
+  .md { font-size: 14.5px; line-height: 1.6; }
+  .md h2, .md h3, .md h4 { margin: 16px 0 6px; font-size: 15.5px; } .md h2:first-child, .md h3:first-child, .md p:first-child { margin-top: 0; }
+  .md p { margin: 8px 0; } .md ul, .md ol { margin: 8px 0; padding-left: 24px; } .md li { margin: 3px 0; }
+  .md code { font: 13px var(--mono); background: #1b1d20; border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+  .md pre { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: #1b1d20; border: 1px solid var(--line); overflow: auto; font: 12.5px/1.5 var(--mono); white-space: pre-wrap; }
+  .md pre code { border: 0; padding: 0; background: none; }
+  .md table { margin: 10px 0; width: auto; } .md th, .md td { padding: 5px 12px 5px 0; border-bottom: 1px solid #303239; }
+  .md hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0 10px; }
+  .md hr ~ p { color: var(--dim); font-size: 12.5px; margin: 4px 0; }
+  .setuphead { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 16px; }
+  button.primary { background: #40434c; border-color: #3b6fd0; }
+  #results { display: none; margin-top: 10px; max-height: 640px; overflow: auto; }
+  #results h4 { margin: 14px 0 6px; font-size: 13.5px; } #results h4:first-child { margin-top: 0; }
+  #results pre { margin: 0; padding: 10px 12px; border-radius: 8px; background: #1b1d20; border: 1px solid var(--line); white-space: pre-wrap; word-break: break-word; font: 13px/1.5 "Segoe UI", sans-serif; }
+  .logwrap { margin-top: 26px; } .logwrap summary { cursor: pointer; color: var(--dim); font-size: 13px; margin-bottom: 8px; }
+  button.mini { padding: 3px 10px; font-size: 12px; border-radius: 7px; margin-left: 6px; }
+  .chathead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .workfiles { margin-top: 18px; } .workfiles > summary { cursor: pointer; color: var(--dim); font-size: 13.5px; margin-bottom: 6px; }
+  .tick { display: flex; gap: 8px; align-items: flex-start; max-width: 720px; color: var(--dim); font-size: 12.5px; cursor: pointer; }
+  .tick b { color: var(--text); }
+  .tick input { margin-top: 2px; }
+  .talk .talkrow { display: flex; gap: 10px; margin-top: 10px; align-items: stretch; }
+  .talk textarea { flex: 1; font: 14px/1.45 "Segoe UI", sans-serif; color: var(--text); background: #1f2125; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: vertical; min-height: 88px; }
+  .talk .talkbtns { display: flex; flex-direction: column; gap: 8px; width: 132px; }
+  .talk .talkbtns button { flex: 1; }
+  #mic.on { background: #4a1d1d; border-color: #f0605d; color: #ffd0d0; }
+  .plan { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); }
+  .plan pre { margin: 8px 0 0; white-space: pre-wrap; word-break: break-word; font: 13px/1.5 "Segoe UI", sans-serif; color: var(--text); }
+  .plan .q { color: #ffd98a; }
+  .plan .think { font: italic 12.5px/1.45 "Segoe UI", sans-serif; color: #b98263; min-height: 20px; margin-top: 6px; }
+  .plan input { width: 100%; margin-top: 8px; font: inherit; color: var(--text); background: #1f2125; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .worker .wtitle { display: flex; gap: 10px; align-items: baseline; font-size: 14px; }
+  .worker .wtitle b { white-space: nowrap; }
+  .worker .wtitle span { color: #d1d4db; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .worker .wstatus { margin-top: 8px; color: var(--think); font-weight: 600; font-size: 13.5px; }
+  .worker .wstatus .muted { font-weight: 400; }
+  .worker .wstatus.rest { color: var(--dim); font-weight: 400; }
+  .worker .spin { display: inline-block; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; transform: scale(.82); } }
+  .worker .acts { list-style: none; margin: 10px 0 0; padding: 0; min-height: 92px; font-size: 13px; color: #848997; }
+  .worker .acts li { padding: 2px 0 2px 16px; position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .worker .acts li::before { content: "·"; position: absolute; left: 4px; }
+  .worker .acts li.now { color: var(--text); }
+  .worker .acts li.now::before { content: "›"; color: var(--think); }
+  .worker .gist, .orch .gist { margin-top: 10px; padding-top: 10px; border-top: 1px solid #2b2d33; min-height: 96px; font: italic 13.5px/1.5 "Segoe UI", sans-serif; color: #d69a78; }
+  .orch { display: none; margin-bottom: 12px; border-color: #3a3050; }
+  .orch .wtitle { display: flex; gap: 10px; align-items: baseline; font-size: 14px; }
+  .orch .wtitle span { color: #d1d4db; }
+  .orch .wstatus { margin-top: 8px; color: var(--think); font-weight: 600; font-size: 13.5px; }
+  .orch .wstatus .muted { font-weight: 400; } .orch .wstatus.rest { color: var(--text); }
+  .orch .spin { display: inline-block; animation: pulse 1.6s ease-in-out infinite; }
+  .orch .otext { margin-top: 8px; font-size: 13.5px; color: var(--dim); line-height: 1.6; }
+  .orch .otext b { color: var(--text); } .orch .otext b.bad { color: #ff9a9a; }
+  .orch .gist { min-height: 60px; }
+  .acts.wide { list-style: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid #2b2d33; font-size: 13px; color: #848997; }
+  .acts.wide li { padding: 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acts.wide li.now { color: var(--text); }
+  .worker.resting { opacity: .7; }
+  .worker .tlabel, .trace .tlabel { color: var(--think); font-size: 12px; font-weight: 600; margin-top: 10px; }
+  .worker .tlabel.live::after { content: " \2026"; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .15; } }
+  .worker .thought { margin: 4px 0 0; height: 176px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+  .worker .thought pre, .trace pre.think { margin: 0; white-space: pre-wrap; word-break: break-word; font: italic 12.5px/1.45 var(--mono); color: var(--think); }
+  .worker .thought pre.none { color: #676c7a; }
+  .worker pre.act { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid #2b2d33; height: 58px; overflow: hidden; white-space: pre-wrap; word-break: break-word; font: 12px/1.4 var(--mono); display: flex; flex-direction: column; justify-content: flex-end; }
+  #nodes tr[data-node] { cursor: pointer; }
+  #nodes tr[data-node]:hover td, #nodes tr.open td { background: #2a2c32; }
+  .trace { display: none; margin-top: 12px; max-height: 560px; overflow: auto; }
+  .trace h4 { margin: 14px 0 0; font-size: 13px; color: var(--dim); }
+  .trace pre { margin: 4px 0 0; white-space: pre-wrap; word-break: break-word; font: 12px/1.45 var(--mono); }
+  .trace pre.said { color: var(--text); } .trace pre.res { color: #848997; }
+  .trace pre.pass { color: #7ee2a8; } .trace pre.fail { color: #ff9a9a; }
+  .thinking { color: #8b909d; } .writing { color: #eceef2; } .tool { color: #6ee7a0; } .check, .review { color: #ffd98a; } .idle, .waiting { color: #676c7a; }
+  .progress { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: #1b1d20; border: 1px solid var(--line); margin: 10px 0; }
+  .progress i { display: block; height: 100%; }
+  .p-done { background: var(--good); } .p-running { background: var(--accent); } .p-escalated { background: var(--bad); } .p-blocked { background: #a16207; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #2b2d33; }
+  th { color: var(--dim); font-weight: 600; }
+  td.num { font-variant-numeric: tabular-nums; }
+  .st { font-weight: 600; } .st.done { color: #7ee2a8; } .st.running { color: #8fc0ff; } .st.escalated { color: #ff9a9a; } .st.blocked { color: #f0b547; } .st.pending { color: var(--dim); }
+  .log { font: 12px/1.45 var(--mono); color: #b3b6bf; max-height: 180px; overflow: auto; white-space: pre-wrap; }
+  .scroll { max-height: 300px; overflow: auto; }
+  .muted { color: var(--dim); }
+  #report { white-space: pre-wrap; font: 12.5px/1.5 var(--mono); max-height: 420px; overflow: auto; display: none; margin-top: 10px; }
+
+  /* ---- 2026-12-21: the sidebar-and-menus layout. Everything above is the old page's own styling. ---- */
+  html, body { height: 100%; }
+  body { overflow: hidden; font-size: 14.5px; }
+  svg.ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .app { display: flex; height: 100%; }
+  .side { width: 264px; flex: none; background: #16171a; border-right: 1px solid #2a2c32; display: flex; flex-direction: column; padding: 12px 10px 10px; transition: margin-left .18s; }
+  body.noside .side { margin-left: -264px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 12px; font-size: 17px; font-weight: 650; }
+  .brand svg { width: 24px; height: 24px; }
+  .navbtn, .recent, .iconbtn, .chip, .mi, .linkbtn { background: none; border: 0; }
+  .navbtn { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 10px; border-radius: 9px; text-align: left; }
+  .navbtn:hover, .recent:hover { background: #24262b; }
+  .sechead { color: #727888; font-size: 12px; padding: 16px 10px 6px; }
+  .recents { flex: 1; overflow-y: auto; min-height: 50px; }
+  .recent { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; border-radius: 9px; text-align: left; color: #d1d4db; }
+  .recent span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pc { margin-top: 10px; padding: 12px 12px 10px; border-radius: 12px; background: #1e2024; border: 1px solid #2d2f36; font-size: 12.5px; }
+  .pc .prow { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: var(--dim); }
+  .pc .prow b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pc .pbar { height: 5px; border-radius: 3px; background: #2d2f36; overflow: hidden; margin: 4px 0 9px; }
+  .pc .pbar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .5s; }
+  .pc .pbar i.hot { background: var(--warn); } .pc .pbar i.full { background: var(--bad); }
+  .side .pill { margin-top: 10px; text-align: center; border-radius: 10px; padding: 7px 10px; }
+  .side { overflow-y: auto; }
+  .teamfold { margin-top: 12px; font-size: 13px; color: var(--dim); }
+  .teamfold summary { cursor: pointer; } .teamfold summary b { color: #d1d4db; font-weight: 600; }
+  .teamfold ul { margin: 8px 0 2px; padding-left: 20px; } .teamfold li { margin: 5px 0; color: #d1d4db; line-height: 1.45; }
+  .fold > summary .muted { display: inline; line-height: 1.4; }
+  /* The job list, the
+     step table, the step record and the log are hidden unless the troubleshooting view is opened from the swarm
+     menu (body.advanced, until the page is reloaded). The Files and Report cards that the buttons under a
+     response open live in the same section, so they still show, on their own. */
+  body:not(.advanced) #more > summary, body:not(.advanced) #more > .row, body:not(.advanced) #more > h2,
+  body:not(.advanced) #more > .scroll, body:not(.advanced) #more > .trace, body:not(.advanced) .logwrap { display: none !important; }
+  body:not(.advanced) #more { border-top: 0; margin-top: 0; padding-top: 0; }
+  body:not(.advanced) #more #results, body:not(.advanced) #more #report { margin-top: 14px; }
+  .lights { display: none; margin-top: 10px; padding: 10px 12px 8px; border-radius: 12px; background: #1e2024; border: 1px solid #2d2f36; font-size: 12.5px; }
+  .lights .schead { color: #727888; font-size: 12px; padding: 0 0 4px; }
+  .lrow { display: flex; align-items: center; gap: 9px; padding: 3px 0; color: #676c7a; }
+  .lrow b { font-weight: 600; min-width: 70px; color: #848997; }
+  .lrow span:last-child { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lrow.on, .lrow.on b { color: var(--text); }
+  .lrow b, .lrow span:last-child { cursor: help; }
+  .lamp { width: 10px; height: 10px; border-radius: 50%; background: #2e3137; flex: none; transition: background .25s, box-shadow .25s; }
+  .lrow.think .lamp { background: #c9a27e; box-shadow: 0 0 8px 2px rgba(240,147,95,.65); animation: pulse 1.4s ease-in-out infinite; }
+  .lrow.write .lamp { background: #6aa9ff; box-shadow: 0 0 8px 2px rgba(90,162,255,.65); }
+  .lrow.work .lamp { background: #37c978; box-shadow: 0 0 8px 2px rgba(34,197,94,.6); }
+  .lrow.check .lamp { background: #f0b547; box-shadow: 0 0 8px 2px rgba(245,185,66,.6); }
+  .lrow.review .lamp { background: #a78bfa; box-shadow: 0 0 8px 2px rgba(167,139,250,.7); animation: pulse 1.4s ease-in-out infinite; }
+  .lrow.wait .lamp { background: #575b68; }
+  .swarmcard { margin-top: 10px; padding: 10px 8px 8px; border-radius: 12px; background: #1e2024; border: 1px solid #2d2f36; font-size: 13px; }
+  .swarmcard .schead { color: #727888; font-size: 12px; padding: 0 6px 4px; }
+  .swarmcard .srow { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 6px; border: 0; border-radius: 8px; background: none; text-align: left; color: var(--dim); }
+  .swarmcard .srow:hover, .swarmcard .srow.on { background: #2b2d33; }
+  .swarmcard .srow span:first-child { flex: 1; }
+  .swarmcard .srow b { color: var(--text); font-weight: 600; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .swarmcard .srow svg { width: 14px; height: 14px; }
+  .swarmcard .sgo { width: 100%; margin-top: 6px; padding: 7px 10px; border-radius: 9px; font-size: 13px; font-weight: 650; }
+  .swarmcard .sgo.go { background: var(--good); border-color: var(--good); color: #052e14; }
+  .swarmcard .sgo.stop { background: #3a1518; border-color: #7f1d1d; color: #ffb4b4; }
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .top { display: flex; align-items: center; gap: 10px; padding: 9px 16px; border-bottom: 1px solid #2a2c32; min-height: 50px; }
+  .top #convinfo { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--dim); padding: 0; }
+  .iconbtn:hover { background: #2b2d33; color: var(--text); }
+  .topbtn { padding: 6px 12px; border-radius: 9px; font-size: 13px; white-space: nowrap; }
+  body.showdrawer .topbtn { border-color: var(--accent); }
+  .convscroll { flex: 1; overflow-y: auto; padding: 22px 24px 8px; }
+  .col { max-width: 860px; margin: 0 auto; }
+  .thread { display: flex; flex-direction: column; gap: 16px; }
+  .msg.you { display: flex; flex-direction: column; align-items: flex-end; }
+  .msg.you .body { max-width: 82%; border: 0; border-radius: 16px; background: #31333a; }
+  .msg.fm .body { border: 0; background: none; padding: 2px 0 0; }
+  .dock { padding: 0 24px 12px; }
+  .dock .upbar { max-width: 860px; margin: 0 auto 8px; }
+  .box { max-width: 860px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 10px 10px 10px 14px; }
+  .box:focus-within { border-color: #575b68; }
+  .boxrow { display: flex; align-items: flex-end; gap: 8px; }
+  .box textarea { flex: 1; resize: none; border: 0; outline: 0; background: none; color: var(--text); font: 15px/1.5 "Segoe UI", sans-serif; padding: 6px 4px; min-height: 56px; max-height: 220px; }
+  .box #mic, .box #planit { border-radius: 12px; padding: 8px 14px; white-space: nowrap; }
+  .under { max-width: 860px; margin: 7px auto 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .under #michint { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chips { display: flex; gap: 6px; flex: none; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 9px; color: #dddfe4; font-size: 13px; }
+  .chips .chip { border: 1px solid #34373e; }
+  .chip:hover, .chip.on { background: var(--panel); border-color: #575b68; } .chip .dim { color: var(--dim); } .chip svg { width: 13px; height: 13px; }
+  .chip .cdot { width: 8px; height: 8px; border-radius: 50%; background: #5f6370; } .chip .cdot.up { background: var(--good); }
+  .drawer { width: clamp(400px, 36vw, 600px); flex: none; border-left: 1px solid #2a2c32; background: #1c1d21; display: none; flex-direction: column; }
+  body.showdrawer .drawer { display: flex; }
+  /* A narrow window: the left panel steps aside while the right one is open, so the conversation keeps its room.
+     A very narrow one: the right panel slides over the conversation instead of squeezing it. */
+  .main { min-width: 0; }
+  @media (max-width: 1500px) { body.showdrawer .side { margin-left: -264px; } }
+  @media (max-width: 980px) { .drawer { position: fixed; right: 0; top: 0; bottom: 0; width: min(560px, 94vw); z-index: 30; box-shadow: -24px 0 60px rgba(0,0,0,.55); } }
+  /* the green "running" line: one compact line, never a tall block */
+  .dock .upbar { padding: 6px 8px 6px 14px; font-size: 13px; flex-wrap: nowrap; }
+  .dock .upbar > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dock .upbar .row { flex: none; flex-wrap: nowrap; gap: 6px; }
+  .dock .upbar button { padding: 5px 10px; font-size: 12.5px; border-radius: 8px; white-space: nowrap; }
+  /* agent cards: the status line and what it just did; long lines wrap to two instead of being cut off */
+  .worker .acts { min-height: 0; }
+  .worker .acts li, .acts.wide li { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .drawerhead { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 10px 18px; border-bottom: 1px solid #2a2c32; min-height: 50px; font-weight: 600; }
+  .drawerbody { flex: 1; overflow-y: auto; padding: 0 18px 30px; }
+  .drawerbody .fold:first-child { border-top: 0; margin-top: 4px; }
+  /* minmax(0, 1fr), not 1fr: a plain 1fr column grows to fit a long one-line title and pushes the card past the panel */
+  .drawer .workers, .drawer .lineups { grid-template-columns: minmax(0, 1fr); }
+  .drawer .worker, .drawer .orch, .drawer .lineup { min-width: 0; }
+  .drawerbody { overflow-x: hidden; }
+  .tick input { appearance: none; -webkit-appearance: none; width: 34px; height: 20px; border-radius: 999px; background: #484b55; position: relative; flex: none; cursor: pointer; margin: 2px 0 0; transition: background .15s; }
+  .tick input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .tick input:checked { background: var(--accent); } .tick input:checked::after { left: 16px; }
+  .menu { position: fixed; z-index: 50; min-width: 300px; max-width: 440px; max-height: 76vh; overflow-y: auto; background: #26282d; border: 1px solid #3e414a; border-radius: 14px; padding: 6px; box-shadow: 0 18px 50px rgba(0,0,0,.55); }
+  .mi { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 9px; text-align: left; }
+  .mi:hover, .mi.hot { background: #31333a; border-color: transparent; } .mi.off { opacity: .45; cursor: default; }
+  .mi .txt { flex: 1; min-width: 0; } .mi .l { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .mi .s { color: var(--dim); font-size: 12.5px; line-height: 1.35; margin-top: 1px; }
+  .mi .r { color: var(--dim); font-size: 13px; white-space: nowrap; } .mi .r.no { color: #ff9a9a; } .mi .check { color: var(--accent); } .mi .chev { color: var(--dim); width: 15px; height: 15px; }
+  .msep { height: 1px; background: #34373e; margin: 6px 8px; }
+  .mi .s2 { color: #d1d4db; margin-top: 3px; }
+  .minfo { margin: 2px 2px 6px; padding: 10px 12px 8px; border-radius: 10px; background: #1d1e22; border: 1px solid #32343b; font-size: 12.5px; }
+  .minfo .mrow { display: flex; justify-content: space-between; gap: 12px; color: var(--dim); }
+  .minfo .mrow b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .minfo .bar { height: 10px; margin: 5px 0 5px; border-radius: 5px; }
+  .minfo .mnote { color: var(--dim); margin-bottom: 9px; line-height: 1.4; }
+  .minfo .mlegend { display: flex; align-items: center; gap: 6px; color: #848997; font-size: 11.5px; flex-wrap: wrap; }
+  .minfo .mlegend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 8px; } .minfo .mlegend i:first-child { margin-left: 0; }
+  .minfo .lu { background: #6aa9ff; } .minfo .la { background: #8b6cf6; } .minfo .lo { background: #f0605d; }
+  .sw { width: 34px; height: 20px; border-radius: 999px; background: #484b55; position: relative; flex: none; transition: background .15s; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .sw.on { background: var(--accent); } .sw.on::after { left: 16px; }
+  /* ---- 2026-12-22: Persistent mode (the AI Models app's violet for the same things) ---- */
+  .chip .pdot { width: 8px; height: 8px; border-radius: 3px; background: #5f6370; } .chip.lit { color: #d9d2ff; } .chip.lit .pdot { background: #8b6cf6; }
+  .jobbar { display: none; max-width: 860px; margin: 0 auto 8px; padding: 7px 8px 7px 13px; border-radius: 10px; background: #221f33; border: 1px solid #453b7a; color: #d9d2ff; font-size: 13px; gap: 12px; align-items: center; justify-content: space-between; }
+  .jobbar.on { display: flex; } .jobbar b { color: #fff; font-weight: 600; }
+  .jobbar > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jobbar .btns { display: flex; gap: 6px; flex: none; } .jobbar button { padding: 5px 10px; font-size: 12.5px; border-radius: 8px; white-space: nowrap; background: #2d2947; border-color: #453b7a; color: #e6e0ff; }
+  .jobbar button.stop { background: #3a1518; border-color: #7f1d1d; color: #ffb4b4; }
+  .jobbar .spin, .pstage .spin { display: inline-block; animation: pulse 1.6s ease-in-out infinite; }
+  .round { margin: 2px 0 0; } .round > summary { cursor: pointer; color: #d1d4db; font-size: 13.5px; padding: 3px 0; } .round > summary b { color: var(--text); font-weight: 600; }
+  .round .rbody { margin: 6px 0 10px 16px; padding-left: 12px; border-left: 2px solid #34373e; } .round .md { font-size: 13.5px; } .round .row { margin-top: 8px; }
+  .round button.mini { margin-left: 0; }
+  .pcheck { margin: 3px 0 10px; font-size: 13.5px; line-height: 1.5; display: flex; align-items: baseline; gap: 9px; cursor: help; }
+  .pcheck .dotc { width: 8px; height: 8px; border-radius: 2px; background: #8b6cf6; flex: none; transform: translateY(-1px); }
+  .pcheck .tline { color: #cdbfff; overflow-wrap: anywhere; } .pcheck .tsum { color: var(--dim); overflow-wrap: anywhere; }
+  .pcheck.v-off_track .dotc, .pcheck.v-stuck .dotc { background: var(--warn); } .pcheck.v-off_track .tline, .pcheck.v-stuck .tline { color: #ffe2a0; }
+  .pcheck.v-finished .dotc { background: var(--good); } .pcheck.v-finished .tline { color: #9be8bd; }
+  .pcheck.v-unchecked .dotc { background: #5f6370; } .pcheck.v-unchecked .tline { color: var(--dim); }
+  .pstage { margin-top: 8px; } .pintro { color: var(--dim); font-size: 12.5px; margin-bottom: 8px; }
+  .mhead { color: #727888; font-size: 12px; padding: 4px 10px 4px; line-height: 1.4; }
+  .menu.slim { min-width: 250px; max-width: 320px; }
+  ::-webkit-scrollbar { width: 10px; } ::-webkit-scrollbar-thumb { background: #34373e; border-radius: 5px; border: 2px solid transparent; background-clip: content-box; }
+  /* ---- 2026-12-22: attach a file, Copy, and the short message at the bottom (Watch the computer uses it) ---- */
+  .attached { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 2px 8px; } .attached:empty { display: none; }
+  .att { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; background: #24262b; border: 1px solid #34373e; border-radius: 8px; padding: 4px 4px 4px 10px; font-size: 12.5px; color: #d1d4db; }
+  .att span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .att .muted { flex: none; }
+  .att.no { border-color: var(--warn); }
+  .att button { background: none; border: 0; color: var(--dim); padding: 0 5px; font-size: 15px; line-height: 1; border-radius: 6px; } .att button:hover { color: var(--text); background: #2d2f36; }
+  .box #attach { border-radius: 12px; padding: 8px 13px; font-size: 17px; line-height: 1.15; }
+  .box.dropping { outline: 2px dashed var(--accent); outline-offset: 3px; }
+  .dock { position: relative; }
+  .flash { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); z-index: 70; width: max-content; max-width: min(620px, 86%); background: #1e2024; border: 1px solid #34373e; color: var(--text); padding: 10px 14px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; box-shadow: 0 10px 28px rgba(0, 0, 0, .45); }
+  .flash.bad { border-color: var(--warn); }
+  #report .copyrep { display: block; margin: 0 0 10px 0; white-space: normal; }
+</style>
+</head>
+<body>
+<svg style="display:none">
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-side" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5A8.5 8.5 0 1 1 21 12z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><svg viewBox="0 0 24 24" fill="#f5a524"><path d="M12 1.5l4 2.3v4.6l-4 2.3-4-2.3V3.8z"/><path d="M6.5 11.2l4 2.3v4.6l-4 2.3-4-2.3v-4.6z"/><path d="M17.5 11.2l4 2.3v4.6l-4 2.3-4-2.3v-4.6z"/></svg>Agent Swarm</div>
+    <button class="navbtn" id="newconv" title="Start fresh: the swarm forgets this conversation (it is kept, and listed below)"><svg class="ic"><use href="#i-new"/></svg>New conversation</button>
+    <div class="sechead">Earlier conversations</div>
+    <div class="recents" id="recents"></div>
+    <div class="lights" id="lights"></div>
+    <div class="swarmcard" id="swarmcard"></div>
+    <div class="pc" id="pc"></div>
+    <span id="pill" class="pill">checking...</span>
+  </aside>
+  <section class="main">
+    <div class="top">
+      <button class="iconbtn" id="sidebtn" title="Show or hide the side panel"><svg class="ic"><use href="#i-side"/></svg></button>
+      <span class="muted small" id="convinfo"></span>
+      <button class="topbtn" id="drawerbtn" title="What the agents are doing, swarm setup, jobs and files">Agents, setup and files</button>
+    </div>
+    <!-- One conversation: what you say, the plan, the progress and the written response all appear here. -->
+    <div class="convscroll" id="scroll"><div class="col"><div class="thread" id="thread"></div></div></div>
+    <div class="dock">
+      <div class="jobbar" id="jobbar"></div>
+      <div class="upbar" id="upbar"></div>
+      <div class="box talk">
+        <div class="attached" id="attached"></div>
+        <div class="boxrow">
+          <button id="attach" title="Attach a file to your message. You can also paste a file, or drop one on this box.">+</button><input type="file" id="attachfile" multiple hidden>
+          <textarea id="ask" rows="2" placeholder="Tell the swarm what you want, the way you would say it to Claude. Enter sends; Shift+Enter starts a new line."></textarea>
+          <button id="mic" title="Speak instead of typing">🎤 Speak</button>
+          <button class="go" id="planit">Send</button>
+        </div>
+      </div>
+      <div class="under">
+        <div class="muted" id="michint"></div>
+        <div class="chips">
+          <button class="chip" id="chip-persist" title="Persistent mode: for jobs that take hours or days"></button>
+          <button class="chip" id="chip-setup" title="Choose the swarm, how many agents, computer use; start and stop">Swarm setup<svg class="ic"><use href="#i-down"/></svg></button>
+          <button class="chip" id="chip-swarm" title="The swarm that is selected or running. Click to change it"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <aside class="drawer" id="drawer">
+    <div class="drawerhead"><span>Agents, setup and files</span><button class="iconbtn" id="drawerclose" title="Close this panel"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="drawerbody">
+      <details class="fold" id="livewrap">
+    <summary>What the agents are doing <span class="muted" id="jobhead"></span></summary>
+    <div class="progress" id="progress"></div>
+    <div class="card orch" id="orch"></div>
+    <div class="workers" id="workers"></div>
+  </details>
+
+  <details class="fold" id="setupwrap">
+    <summary>Swarm setup <span class="muted" id="setupsum"></span></summary>
+  <section id="setup">
+  <h2><span class="n">1</span>Which swarm?</h2>
+  <div class="guide">
+    <b>Not sure?</b> Take the <b>Inkling swarm</b>.
+    Leaving it running overnight, or the job is hard: <b>Two-family ladder</b>.
+    Want the GPU for a render or a game at the same time: <b>Inkling only</b>, or <b>Light swarm</b> if the job has review questions.
+    Want to try another mix: <b>Custom swarm</b>.
+  </div>
+  <div class="lineups" id="lineups"></div>
+  <div class="card custom" id="custombox"></div>
+
+  <h2><span class="n">2</span>How many agents work at once?</h2>
+  <div class="row count" id="counts"></div>
+
+  <h2>What that will use on this PC</h2>
+  <div class="card">
+    <div class="summary" id="summary" style="margin: 0 0 14px"></div>
+    <div class="meters" id="meters"></div>
+    <div class="legend">
+      <span><b style="background:#6aa9ff"></b>in use now</span>
+      <span><b style="background:#8b6cf6"></b>the swarm you picked would add</span>
+      <span><b style="background:#f0605d"></b>does not fit</span>
+      <span id="gpuline"></span>
+    </div>
+    <div id="chatbanner"></div>
+  </div>
+
+  <h2><span class="n">3</span>Start it</h2>
+  <div class="row">
+    <button class="go" id="start">Start swarm</button>
+    <button class="stop" id="stop">Stop swarm</button>
+    <label class="tick"><input type="checkbox" id="computer"> <span><b>Computer use</b> · lets a job hand tasks to a real screen through NOCA (a browser; a terminal and the mouse when the job says so). The models then load their eyes too, about 1 GB more GPU memory.</span></label>
+  </div>
+  </section>
+  </details>
+
+  <details class="fold" id="more">
+    <summary>Troubleshooting view <span class="muted">· every job, each step's record, and the raw files. Hidden unless opened from the swarm menu; it goes away again when the window is reloaded.</span></summary>
+  <div class="row" style="margin-top: 12px">
+    <select id="job" title="Every job: the ones the foreman planned for you and the ready-made ones"></select>
+    <button id="runjob">Run job</button>
+    <button id="stopjob">Stop job</button>
+    <button class="primary" id="showresults">Results</button>
+    <button id="showreport">Report</button>
+    <button id="openfolder">Open folder</button>
+  </div>
+  <div class="card" id="results"></div>
+  <div class="card" id="report"></div>
+
+  <h2>Steps <span class="muted" style="font-weight:400; font-size:12.5px; margin-left:8px">click a step to read how it was thought through</span></h2>
+  <div class="card scroll"><table id="nodes"></table></div>
+  <div class="card trace" id="trace"></div>
+  </details>
+
+  <details class="logwrap">
+    <summary>Log (what the panel itself did: starting, stopping, refusals)</summary>
+    <div class="card log" id="log"></div>
+  </details>
+    </div>
+  </aside>
+</div>
+<script>
+const TOKEN = "__TOKEN__";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+// Redraw a block only when its content changed. Replacing a button while the mouse is held down on it
+// loses the click, and the page refreshes every 1.5 seconds.
+const drawn = {};
+function setHTML(id, html) { if (drawn[id] !== html) { drawn[id] = html; $(id).innerHTML = html; return true; } return false; }
+let agents = +store.get("agents", 4), lineup = store.get("lineup", "inkling"), job = store.get("job", ""), last = null;
+
+async function api(path, body) {
+  const opts = { headers: { "X-Hive-Token": TOKEN } };
+  if (body) { opts.method = "POST"; opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+  const r = await fetch(path, opts);
+  if (r.status === 403) {
+    // The panel was restarted, so this page's pass token is out of date: load the page again (at most
+    // once every 10 seconds, so a real refusal cannot turn into a reload loop).
+    if (Date.now() - +store.get("reloaded", 0) > 10000) { store.set("reloaded", Date.now()); location.reload(); }
+    throw new Error("forbidden");
+  }
+  return r.json();
+}
+function meter(name, used, total, add, unit, sub, tooBig) {
+  const over = tooBig || used + add > total;
+  const usedPct = Math.min(100, 100 * used / total);
+  const addPct = Math.max(0, Math.min(100 - usedPct, 100 * add / total));
+  return `<div class="meter"><div class="name">${name}</div>
+    <div class="bar"><i class="used" style="width:${usedPct}%"></i><i class="${over ? "over" : "add"}" style="width:${addPct}%"></i></div>
+    <div class="sub">${sub}</div></div>`;
+}
+function render(s) {
+  last = s;
+  const st = s.status || {}, sys = s.sys || {}, up = !!st.up;
+  if (!s.plans[lineup]) lineup = Object.keys(s.plans)[0];
+  const plan = s.plans[lineup][agents];
+  const pill = $("pill");
+  pill.className = "pill" + (s.busy ? " busy" : up ? " up" : "");
+  pill.textContent = !s.status ? "checking..." : s.busy ? s.busy + "..." : up ? `Swarm is up: ${s.lineups[st.lineup].label}, ${st.agents} agent${st.agents > 1 ? "s" : ""}` : "Swarm is off";
+
+  const addV = up ? 0 : plan.vram_gb, addR = up ? 0 : plan.ram_gb;
+  const tag = plan.measured ? "measured on this PC" : plan.calculated ? "added up from each model's own measurement on this PC" : '<span class="est">estimate, not measured yet</span>';
+  let m = "";
+  if (sys.gpu) {
+    const g = sys.gpu, free = g.total_gb - g.used_gb, fits = !plan.spills && addV + s.safety_gb <= free;
+    m += meter("GPU memory", g.used_gb, g.total_gb, addV, "GB",
+      up ? `${g.used_gb.toFixed(1)} of ${g.total_gb.toFixed(1)} GB in use, swarm included`
+         : `${g.used_gb.toFixed(1)} of ${g.total_gb.toFixed(1)} GB in use. This swarm needs ${plan.vram_gb.toFixed(1)} GB (${tag}): ` +
+           (fits ? `<span class="ok">fits, ${(free - addV).toFixed(1)} GB spare</span>` : plan.spills ? `<span class="no">too big for this card: it spilled into shared memory when measured, which makes every worker crawl. Pick fewer agents or the Light swarm</span>` : `<span class="no">does not fit right now, ${(addV + s.safety_gb - free).toFixed(1)} GB short</span>`), !up && !fits);
+    $("gpuline").textContent = `GPU ${g.util.toFixed(0)}% busy, ${g.temp.toFixed(0)} C, ${g.watts.toFixed(0)} W`;
+  }
+  if (sys.ram) m += meter("RAM", sys.ram.used_gb, sys.ram.total_gb, addR, "GB",
+      up ? `${sys.ram.used_gb.toFixed(1)} of ${sys.ram.total_gb.toFixed(1)} GB in use, swarm included`
+         : `${sys.ram.used_gb.toFixed(1)} of ${sys.ram.total_gb.toFixed(1)} GB in use. This swarm needs about ${plan.ram_gb.toFixed(1)} GB (${tag})`);
+  if (sys.disk) m += meter("SSD (D:)", sys.disk.total_gb - sys.disk.free_gb, sys.disk.total_gb, 0, "GB",
+      `${sys.disk.free_gb.toLocaleString()} GB free. These models take ${plan.disk_gb.toFixed(1)} GB and are already downloaded; a job writes only small text files`);
+  if (sys.cpu != null) m += meter("CPU", sys.cpu, 100, up || plan.cpu_pct == null ? 0 : Math.max(0, plan.cpu_pct - sys.cpu), "%",
+      `${sys.cpu.toFixed(0)}% busy now. ` + (plan.cpu_pct == null ? "Under a running swarm: not measured yet" : `Under a running swarm of this size: about ${plan.cpu_pct.toFixed(0)}% (measured)`));
+  $("meters").innerHTML = m;
+
+  const chat = st.chat_server_model;
+  setHTML("chatbanner", chat && !up ? `<div class="banner"><span>The chat launcher has <b>${esc(chat)}</b> loaded, which holds most of the GPU. Unload it to make room (any open chat with it stops).</span><button id="unload">Unload it</button></div>` : "");
+  if ($("unload")) $("unload").onclick = () => api("/api/unload-chat", {});
+
+  setHTML("counts", [1, 2, 3, 4, 5, 6].map(n => `<button class="${n === agents ? "sel" : ""}" data-n="${n}">${n}</button>`).join(""));
+  setHTML("lineups", Object.entries(s.lineups).map(([key, l]) =>
+    `<div class="card lineup ${key === lineup ? "sel" : ""}" data-l="${key}"><h3>${esc(l.label)}${l.tag ? ` <span class="tag">${esc(l.tag)}</span>` : ""}</h3><p class="what">${esc(l.blurb)}</p>` +
+    (key === "custom" ? `<p><b>Pick it when:</b> you want a mix that is not on this list. You choose the worker, an optional second-try model and an optional reviewer.</p><p><b>You give up:</b> a tested recipe. Its cost is added up from each model's own measurement.</p>`
+      : (l.pick_when ? `<p><b>Pick it when:</b> ${esc(l.pick_when)}</p>` : "") + (l.gives_up ? `<p><b>You give up:</b> ${esc(l.gives_up)}</p>` : "")) +
+    Object.entries(l.roles).map(([role, r]) => `<span class="chip">${esc(role)}: ${esc(r.model)} x${r.slots === "N" ? agents : r.slots}</span>`).join("") +
+    (() => { const p = s.plans[key][agents], g = sys.gpu; if (!g) return "";
+      const ok = up || (!p.spills && p.vram_gb + s.safety_gb <= g.total_gb - g.used_gb);
+      return `<div class="cost ${ok ? "ok" : "no"}">With ${agents} agent${agents > 1 ? "s" : ""}: ${p.vram_gb.toFixed(1)} GB GPU memory, ${p.ram_gb.toFixed(1)} GB RAM${p.tok_s ? `, about ${Math.round(p.tok_s)} tokens/s` : ""} · ${up ? "a swarm is already running" : ok ? "fits now" : p.spills ? "too big for this card" : "does not fit right now"}</div>`; })() +
+    `</div>`).join(""));
+  // The custom builder: three choices. A model cannot be its own second try or its own reviewer.
+  const cust = s.lineups.custom && s.lineups.custom.custom;
+  if (lineup === "custom" && cust) {
+    const options = (chosen, none, skip) => (none ? `<option value="">${none}</option>` : "") +
+      Object.entries(s.models).filter(([k]) => k !== skip).map(([k, m]) => `<option value="${esc(k)}" ${k === chosen ? "selected" : ""}>${esc(m.label)}</option>`).join("");
+    if (setHTML("custombox", `<b>Build your own swarm</b> <span class="muted">· choose the models here, then how many agents just below; what it will use on your PC is shown under that</span>
+      <div class="pick">
+        <label><b>Workers</b>The model that does the steps, ${agents} at once.<select id="c-worker">${options(cust.worker)}</select></label>
+        <label><b>Second try (optional)</b>Takes over a step the worker fails twice. Runs 2 at once.<select id="c-second">${options(cust.second, "None: failed steps go straight to Claude", cust.worker)}</select></label>
+        <label><b>Reviewer (optional)</b>Answers a job's review questions about the work. Runs 2 at once.<select id="c-judge">${options(cust.judge, cust.second ? "None: worker and second-try model review each other" : "None: review questions are skipped", cust.worker)}</select></label>
+      </div><div class="err" id="c-err"></div>`)) {
+      const save = async () => {
+        const worker = $("c-worker").value;
+        const pick = { worker, second: $("c-second").value === worker ? "" : $("c-second").value, judge: $("c-judge").value === worker ? "" : $("c-judge").value };
+        const r = await api("/api/custom", pick);
+        $("c-err").textContent = r.ok ? "" : r.error || "that pick was refused";
+        tick();
+      };
+      for (const id of ["c-worker", "c-second", "c-judge"]) $(id).onchange = save;
+    }
+    $("custombox").style.display = "block";
+  } else $("custombox").style.display = "none";
+  // Swarm running: setup collapses to one line; the request box and the job take over the page.
+  document.body.classList.toggle("up", up);
+  if (up && setHTML("upbar", `<span><b>Swarm is running:</b> ${esc(s.lineups[st.lineup] ? s.lineups[st.lineup].label : st.lineup)}, ${st.agents} agent${st.agents > 1 ? "s" : ""}` +
+      (sys.gpu ? ` · GPU memory ${sys.gpu.used_gb.toFixed(1)} of ${sys.gpu.total_gb.toFixed(1)} GB · ${sys.gpu.temp.toFixed(0)} C` : "") + `</span>` +
+      `<span class="row"><button id="togglesetup">Swarm setup</button><button class="stop" id="stop2">Stop swarm</button></span>`)) {
+    $("togglesetup").onclick = () => openDrawer("setupwrap");
+    $("stop2").onclick = () => api("/api/stop", {}).then(tick);
+  }
+  if (!up) drawn.upbar = null;
+  $("planit").disabled = (!!starting && !/did not start/.test(starting)) || (!!s.busy && !up);
+  $("setupsum").textContent = up ? `· running now: ${s.lineups[st.lineup] ? s.lineups[st.lineup].label : st.lineup}, ${st.agents} agent${st.agents > 1 ? "s" : ""}`
+    : `· will use: ${s.lineups[lineup].label}, ${agents} agent${agents > 1 ? "s" : ""}, ${plan.vram_gb.toFixed(1)} GB of GPU memory. Open to change it.`;
+  renderThread(s); renderShell(s); renderPersist(s);
+  const speed = plan.tok_s ?` Measured speed with all ${agents} working: about ${Math.round(plan.tok_s)} tokens a second in total.` : "";
+  const load = plan.load_s ? ` Loads in about ${Math.round(plan.load_s)} s.` : "";
+  $("summary").innerHTML = `<b>${agents} agent${agents > 1 ? "s" : ""}, ${esc(s.lineups[lineup].label)}:</b> GPU memory ${plan.vram_gb.toFixed(1)} GB, RAM ${plan.ram_gb.toFixed(1)} GB, SSD ${plan.disk_gb.toFixed(1)} GB (already on disk). ${plan.measured ? "Measured on this PC." : plan.calculated ? "Added up from each model's own measurement on this PC." : '<span class="est">Estimate until the measurement run is done.</span>'}${speed}${load}`;
+
+  const sel = $("job");
+  if (sel.options.length !== s.jobs.length) sel.innerHTML = s.jobs.map(j => `<option>${esc(j)}</option>`).join("");
+  if (!job || !s.jobs.includes(job)) job = s.jobs[0] || "";
+  // If a job is running and this page is looking at a different one that is not, show the running one.
+  if (s.active_job && s.active_job !== job && !(s.job && s.job.running) && followed !== s.active_job) { followed = job = s.active_job; store.set("job", job); }
+  sel.value = job;
+  const jv = s.job, running = jv && jv.running;
+  if (up && /did not start/.test(starting)) starting = "";
+  // When a job this page was watching finishes, open its results.
+  // The agents' boxes open by themselves when a job starts; the written response lands in the conversation.
+  if (jv) { if (running && !watching[jv.name]) openDrawer("livewrap"); watching[jv.name] = !!running; }
+  $("start").disabled = up || !!s.busy; $("stop").disabled = !up || !!s.busy;
+  $("runjob").disabled = !up || running || !job; $("stopjob").disabled = !running;
+
+  const live = jv && jv.live, nodes = jv ? jv.nodes : [];
+  const counts = {}; nodes.forEach(n => counts[n.status] = (counts[n.status] || 0) + 1);
+  const total = nodes.length || 1;
+  $("progress").innerHTML = ["done", "running", "escalated", "blocked"].map(k => `<i class="p-${k}" style="width:${100 * (counts[k] || 0) / total}%"></i>`).join("");
+  if (jv && nodes.length) {
+    const mins = live ? ((live.time - live.started) / 60).toFixed(1) + " min, " : "";
+    $("jobhead").innerHTML = `<b>${esc(jv.name)}</b> ${running ? "is running" : "is not running"}: ${counts.done || 0} of ${nodes.length} steps passed their check, ${counts.running || 0} in progress, ${counts.escalated || 0} escalated, ${counts.pending || 0} waiting. ${mins}${(live ? live.tokens : nodes.reduce((a, n) => a + n.tokens, 0)).toLocaleString()} local tokens.`;
+  } else $("jobhead").textContent = jv ? `${jv.name}: not run yet. ${jv.goal}` : "No job selected.";
+  renderOrch(s, jv, counts, live);
+  renderWorkers(live);
+  renderLights(live);
+  setHTML("nodes", "<tr><th>Step</th><th>Status</th><th>Tries</th><th>Finished by</th><th>Tokens</th><th>Note</th></tr>" +
+    nodes.map(n => `<tr data-node="${esc(n.id)}" class="${n.id === openNode ? "open" : ""}"><td>${esc(n.id)}</td><td class="st ${esc(n.status)}">${esc(n.status)}</td><td class="num">${n.attempts}</td><td>${esc(n.model)}</td><td class="num">${n.tokens.toLocaleString()}</td><td class="muted">${esc(n.why)}</td></tr>`).join(""));
+  if (openNode) showTrace(openNode);
+  const logEl = $("log"), stick = logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 8;
+  logEl.textContent = (s.log || []).join("\n");
+  if (stick) logEl.scrollTop = logEl.scrollHeight;
+}
+// One card per worker: its reasoning as it is written (orange, like Claude's own thinking in the terminal),
+// and under it the latest thing it did.
+// The gist of a worker's current thought: its latest finished sentence, changed at most every few seconds
+// so it can be read. The word-for-word thinking is under "click a step".
+const gists = {};
+function gist(slot, thought, room = 460) {
+  const now = Date.now(), held = gists[slot] || { text: "", at: 0 };
+  if (!thought) { gists[slot] = { text: "", at: 0 }; return ""; }
+  if (now - held.at < 3000 && held.text) return held.text;
+  // the last few finished sentences (the one still being written is left out), as much as fits
+  let parts = thought.replace(/\s+/g, " ").split(/(?<=[.!?:])\s+/).map(p => p.trim()).filter(Boolean);
+  if (parts.length > 1) parts.pop();
+  // leave out scratch work that is not a thought: counting words one by one, long runs of numbers
+  const readable = parts.filter(p => { const t = p.split(" "); return t.filter(x => /\d/.test(x)).length / t.length < 0.35; });
+  if (readable.length) parts = readable;
+  let text = "";
+  for (let i = parts.length - 1; i >= 0 && (text.length + parts[i].length) <= room; i--) text = parts[i] + (text ? " " + text : "");
+  if (!text && parts.length) text = "..." + parts[parts.length - 1].slice(-room);
+  if (text && text !== held.text) gists[slot] = { text, at: now };
+  return (gists[slot] || held).text;
+}
+// The orchestrator's own box: what the whole job is, how far along, and what just happened.
+function renderOrch(s, jv, counts, live) {
+  const fp = s.plan, box = $("orch");
+  let html = "";
+  if (fp && fp.status === "thinking") {
+    html = `<div class="wtitle"><b>Orchestrator</b><span>working out a plan for: ${esc(fp.request.slice(0, 160))}</span></div>` +
+      `<div class="wstatus"><span class="spin">✻</span> Planning… <span class="muted">(${fmtTime(s.sys ? s.sys.time - fp.started : 0)})</span></div>` +
+      `<div class="otext">${fp.thought ? "Thinking it through. Its progress shows in the conversation." : "Reading your request…"}</div>`;
+  } else if (jv && jv.nodes.length) {
+    const total = jv.nodes.length, done = counts.done || 0, tokens = live ? live.tokens : jv.nodes.reduce((a, n) => a + n.tokens, 0);
+    const state = jv.running ? `<span class="spin">✻</span> Running… <span class="muted">(${fmtTime(live.time - live.started)} · ${fmtTok(tokens)} local tokens${jv.lineup ? " · " + esc((s.lineups[jv.lineup] || {}).label || jv.lineup) : ""})</span>`
+      : `${done === total ? "Finished: every step passed" : done + " of " + total + " steps passed"} <span class="muted">(${fmtTok(tokens)} local tokens)</span>`;
+    const next = jv.nodes.filter(n => n.status === "pending").slice(0, 3).map(n => n.id).join(", ");
+    html = `<div class="wtitle"><b>Orchestrator</b><span>${esc(jv.goal || jv.name)}</span></div>` +
+      `<div class="wstatus ${jv.running ? "" : "rest"}">${state}</div>` +
+      `<div class="otext"><b>${done}</b> of ${total} steps passed their check · <b>${counts.running || 0}</b> being worked on · <b>${counts.pending || 0}</b> waiting · ` +
+      `<b class="${counts.escalated ? "bad" : ""}">${counts.escalated || 0}</b> sent back for Claude${counts.blocked ? ` · <b>${counts.blocked}</b> blocked behind those` : ""}` +
+      (jv.running && next ? `<br>Next up: ${esc(next)}${(counts.pending || 0) > 3 ? ", …" : ""}` : "") +
+      (jv.planned_by ? `<br>Planned by the foreman from: “${esc(jv.request)}”` : "") + `</div>` +
+      (jv.recent && jv.recent.length ? `<ul class="acts wide">${jv.recent.map((r, i) => `<li class="${i === jv.recent.length - 1 ? "now" : ""}">${r.status === "done" ? "✓" : "✗"} ${esc(r.title)} <span class="muted">· ${r.status === "done" ? `passed on try ${r.tries}` : esc(r.status + ": " + r.why)} · ${esc(r.model)}</span></li>`).join("")}</ul>` : "");
+  }
+  setHTML("orch", html);
+  box.style.display = html ? "block" : "none";
+}
+const fmtTime = s => s < 60 ? `${Math.max(0, Math.round(s))}s` : `${Math.floor(s / 60)}m ${String(Math.round(s % 60)).padStart(2, "0")}s`;
+const fmtTok = n => n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n || 0);
+const DOING = { waiting: "Waiting for the model", thinking: "Thinking", writing: "Writing", tool: "Working", check: "Checking its work", review: "Being reviewed", idle: "Idle" };
+// One card per worker, like a status line: who, on what, for how long, what it just did, and its current thought.
+function renderWorkers(live) {
+  const workers = live ? Object.entries(live.workers).sort() : [];
+  setHTML("workers", workers.map(([slot, w]) => {
+    const name = "Agent " + slot.replace(/^w/, "");
+    const busy = !!w.node, phase = w.phase || "idle";
+    const doing = phase === "review" && w.reviewer ? `Being reviewed by ${w.reviewer}` : DOING[phase] || phase;
+    const clock = busy && w.started ? `${fmtTime(live.time - w.started)} · ${fmtTok(w.tokens)} tokens · try ${w.attempt} · ${esc(w.model || "")}` : "";
+    const acts = (w.activity || []).slice(-5);
+    const g = busy ? gist(slot, w.thought) : "";
+    return `<div class="card worker ${busy ? "" : "resting"}">` +
+      `<div class="wtitle"><b>${name}</b><span>${esc(busy ? (w.title || w.node) : "waiting for a step")}</span></div>` +
+      (busy ? `<div class="wstatus"><span class="spin">✻</span> ${esc(doing)}… ${clock ? `<span class="muted">(${clock})</span>` : ""}</div>`
+            : `<div class="wstatus rest">${esc(w.last || w.tail || "nothing yet")}</div>`) +
+      (busy ? `<ul class="acts">${acts.map((a, i) => `<li class="${i === acts.length - 1 ? "now" : ""}">${esc(a)}</li>`).join("") || `<li class="muted">just started</li>`}</ul>` +
+              "" : "") + `</div>`;
+  }).join(""));
+}
+// The worker cards refresh several times a second while a job runs, so the reasoning reads as a stream.
+async function liveTick() {
+  if (!last || !last.job || !last.job.running) return;
+  try { const r = await api("/api/live?job=" + encodeURIComponent(job)); if (r.live) { renderWorkers(r.live); renderLights(r.live); } } catch (e) {}
+}
+// A step's saved reasoning, tool calls and check results, for reading after the fact.
+let openNode = "", followed = "";
+const watching = {};
+async function showTrace(node) {
+  const box = $("trace");
+  let data;
+  try { data = await api("/api/trace?job=" + encodeURIComponent(job) + "&node=" + encodeURIComponent(node)); } catch (e) { return; }
+  if (openNode !== node) return;
+  let html = `<div class="row" style="justify-content:space-between; align-items:center"><b>How "${esc(node)}" was worked out</b><button id="closetrace">Close</button></div>`;
+  if (!data.attempts.length) html += `<p class="muted">Nothing recorded yet for this step.</p>`;
+  for (const a of data.attempts) {
+    html += `<h4>Try ${a.n} · ${esc(a.model || "")}</h4>`;
+    for (const e of a.events) {
+      if (e.kind === "think") {
+        if (e.text) html += `<div class="tlabel">∴ Thinking · turn ${e.turn} · ${e.seconds} s</div><pre class="think">${esc(e.text)}</pre>`;
+        if (e.said) html += `<pre class="said">${esc(e.said)}</pre>`;
+      } else if (e.kind === "tool") {
+        html += `<pre class="tool">→ ${esc(e.name)} ${esc(e.args)}</pre><pre class="res">${esc(e.result)}</pre>`;
+      } else if (e.kind === "check") {
+        html += `<pre class="${e.passed ? "pass" : "fail"}">${e.passed ? "CHECK PASSED" : "CHECK FAILED"}\n${esc(e.text)}</pre>`;
+      }
+    }
+  }
+  if (setHTML("trace", html)) $("closetrace").onclick = () => { openNode = ""; drawn.trace = null; box.style.display = "none"; if (last) render(last); };
+  box.style.display = "block";
+}
+$("nodes").onclick = e => { const row = e.target.closest("[data-node]"); if (row) { openNode = row.dataset.node; if (last) render(last); } };
+async function tick() {
+  try { render(await api("/api/state?job=" + encodeURIComponent(job))); }
+  catch (e) { $("pill").className = "pill"; $("pill").textContent = "The panel stopped. Open Agent Swarm from the Desktop again."; }
+}
+$("counts").onclick = e => { const n = e.target.dataset.n; if (n) { agents = +n; store.set("agents", n); if (last) render(last); } };
+$("lineups").onclick = e => { const c = e.target.closest("[data-l]"); if (c) { lineup = c.dataset.l; store.set("lineup", lineup); if (last) render(last); } };
+$("job").onchange = e => { job = e.target.value; store.set("job", job); $("report").style.display = "none"; $("results").style.display = "none"; openNode = ""; drawn.trace = null; $("trace").style.display = "none"; tick(); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let starting = "";
+
+// ---- The conversation: what you said, the plan, the progress and the written response, in one place ----
+// A small, safe markdown renderer for the response (headings, lists, tables, code, bold, italics).
+function md(src) {
+  const inline = t => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s).,;:!?]|$)/g, "$1<i>$2</i>");
+  const lines = String(src || "").replace(/\r/g, "").split("\n");
+  let out = "", i = 0, para = [];
+  const flush = () => { if (para.length) { out += `<p>${inline(para.join(" "))}</p>`; para = []; } };
+  while (i < lines.length) {
+    const line = lines[i];
+    if (/^```/.test(line)) { flush(); const code = []; i++; while (i < lines.length && !/^```/.test(lines[i])) code.push(lines[i++]); i++; out += `<pre><code>${esc(code.join("\n"))}</code></pre>`; continue; }
+    if (/^\s*$/.test(line)) { flush(); i++; continue; }
+    let m;
+    if ((m = line.match(/^(#{1,4})\s+(.*)$/))) { flush(); const n = Math.min(4, m[1].length + 1); out += `<h${n}>${inline(m[2])}</h${n}>`; i++; continue; }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) { flush(); out += "<hr>"; i++; continue; }
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      flush(); const rows = [];
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++].trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim()));
+      const body = rows.filter(r => !r.every(c => /^:?-+:?$/.test(c)));
+      out += "<table>" + body.map((r, n) => "<tr>" + r.map(c => n === 0 && rows.length > body.length ? `<th>${inline(c)}</th>` : `<td>${inline(c)}</td>`).join("") + "</tr>").join("") + "</table>"; continue;
+    }
+    if (/^\s*([-*•]|\d+[.)])\s+/.test(line)) {
+      flush(); const ordered = /^\s*\d+[.)]\s+/.test(line), items = [];
+      while (i < lines.length && (/^\s*([-*•]|\d+[.)])\s+/.test(lines[i]) || (/^\s{2,}\S/.test(lines[i]) && items.length))) {
+        if (/^\s*([-*•]|\d+[.)])\s+/.test(lines[i])) items.push(lines[i].replace(/^\s*([-*•]|\d+[.)])\s+/, "")); else items[items.length - 1] += " " + lines[i].trim();
+        i++;
+      }
+      out += `<${ordered ? "ol" : "ul"}>` + items.map(t => `<li>${inline(t)}</li>`).join("") + `</${ordered ? "ol" : "ul"}>`; continue;
+    }
+    para.push(line.trim()); i++;
+  }
+  flush();
+  return out;
+}
+const says = (who, cls, inner) => `<div class="msg ${cls}"><div class="who">${who}</div><div class="body">${inner}</div></div>`;
+// One turn = two pieces: the part that does not change (what you said, the plan) and the part that does
+// (progress, then the response), so an open plan or a text selection is not reset every refresh.
+function turnMarkup(t, s) {
+  const up = !!(s.status && s.status.up);
+  const you = says("You", "you", esc(t.said)) + (t.more || []).map(m => says("You", "you", esc(m))).join("");
+  const team = t.team ? `<details class="teamfold"><summary><b>How the swarm did it:</b> ${esc(t.team.headline)}</summary><ul>${t.team.rows.map(r => `<li>${esc(r)}</li>`).join("")}</ul>${t.team.more ? `<div class="muted small">…and ${t.team.more} more steps; the Report has them all.</div>` : ""}</details>` : "";
+  const tail = team + `<div class="row" style="margin-top:12px">${t.response ? copyButton(t) : ""}<button data-act="files" data-job="${esc(t.job)}">Files it produced</button><button data-act="report" data-job="${esc(t.job)}">Report: every step, with evidence</button></div>`;
+  if (t.status === "thinking") return [you, says("Swarm", "fm", `<div class="working"><span class="spin">✻</span> ${t.more && t.more.length ? "Working it out again with what you added" : "Working out a plan"}… <span class="muted">(${fmtTime(s.sys ? s.sys.time - t.started : 0)})</span></div><div class="gist">${t.thought ? "Thinking: " + esc(gist("turn" + t.id, t.thought, 600)) : ""}</div>`)];
+  if (t.status === "failed") return [you, says("Swarm", "fm", `<b style="color:#ff9a9a">I could not plan that.</b><pre class="plain">${esc(t.error || "")}</pre>`)];
+  if (t.status === "persistent") return persistTurn(t, s, you);
+  if (t.status === "answered") return [you, says("Swarm", "fm", `<div class="md">${md(t.response || "")}</div><div class="row" style="margin-top:10px">${copyButton(t)}</div>`)];
+  if (t.status === "ready" || t.status === "dropped") return [you, says("Swarm", "fm",
+    `<div class="muted small">Here is my plan · ${t.steps} step(s) · planned by ${esc(t.planner)} · nothing has run yet</div><pre class="plain">${esc(t.text)}</pre>` +
+    (t.status === "dropped" ? `<div class="muted small" style="margin-top:8px">Thrown away.</div>`
+      : (t.questions && t.questions.length ? `<div class="q">Answer in the box below and press Send to plan again, or run it as it is.</div>` : "") +
+        `<div class="row" style="margin-top:12px"><button class="go" data-act="run" data-turn="${t.id}" ${up && !s._busyJob ? "" : "disabled"}>${s._busyJob ? "Run this plan (when the current job is done)" : "Run this plan"}</button><button data-act="drop" data-turn="${t.id}">Throw it away</button></div>`))];
+  const r = t.run || {};
+  const fixed = you + (t.text ? says("Swarm", "fm", `<details class="planfold" style="margin:0"><summary>The plan I ran (${t.steps} step(s))</summary><pre class="plain">${esc(t.text)}</pre></details>`) : "");
+  const counts = `${r.done || 0} of ${r.total || "?"} steps passed` + (r.sent_back ? `, ${r.sent_back} sent back` : "");
+  let body;
+  if (r.running && r.note) body = `<div class="working"><span class="spin">✻</span> ${esc(r.note)}… <span class="muted">(${counts})</span></div>` + (t.draft ? `<div class="md" style="margin-top:10px">${md(t.draft)}</div>` : "");
+  else if (r.running) body = `<div class="working"><span class="spin">✻</span> Working… <span class="muted">(${counts} · ${r.working || 0} being worked on · ${fmtTime((r.now || 0) - (r.started || 0))} · ${fmtTok(r.tokens)} tokens)</span></div><div class="muted small" style="margin-top:6px">What each agent is doing is in the panel on the right. You can keep talking to me while they work.</div><div class="row" style="margin-top:8px"><button class="mini" style="margin-left:0" data-act="stopjob">Stop this job</button></div>`;
+  else if (t.response) body = `<div class="md">${md(t.response)}</div>${tail}`;
+  else body = r.total ? `<div>${counts}. <span class="muted">There is no written response for this run.</span></div>${tail}` : `<div class="working"><span class="spin">✻</span> Starting…</div>`;
+  return [fixed, says("Swarm", "fm", body)];
+}
+const turnDrawn = {};
+function renderThread(s) {
+  const box = $("thread"), turns = s.turns || [];
+  s._busyJob = turns.some(t => t.run && t.run.running);
+  $("convinfo").textContent = turns.length ? `This conversation: ${turns.length} message${turns.length > 1 ? "s" : ""} from you. I remember all of it, so follow-ups and "open it" work.` : "New conversation: nothing remembered yet.";
+  const sc = $("scroll"), near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 120;
+  let changed = false;
+  const keep = new Set(turns.map(t => "turn-" + t.id));
+  [...box.children].forEach(el => { if (!keep.has(el.id)) { el.remove(); changed = true; } });
+  for (const t of turns) {
+    const [fixed, moving] = turnMarkup(t, s);
+    let el = document.getElementById("turn-" + t.id);
+    if (!el) { el = document.createElement("div"); el.className = "turn"; el.id = "turn-" + t.id; el.innerHTML = "<div></div><div></div>"; box.appendChild(el); turnDrawn[t.id] = ["", ""]; changed = true; }
+    if (turnDrawn[t.id][0] !== fixed) { turnDrawn[t.id][0] = fixed; const open = [...el.children[0].querySelectorAll("details[open][data-k]")].map(d => d.dataset.k); el.children[0].innerHTML = fixed; for (const k of open) { const d = el.children[0].querySelector(`details[data-k="${k}"]`); if (d) d.open = true; } changed = true; }
+    if (turnDrawn[t.id][1] !== moving) { turnDrawn[t.id][1] = moving; el.children[1].innerHTML = moving; changed = true; }
+  }
+  // a line that is not a turn: the welcome, or "starting the swarm"
+  const note = starting ? says("Swarm", "fm", `<div class="${/did not start/.test(starting) ? "" : "working"}">${/did not start/.test(starting) ? "" : '<span class="spin">✻</span> '}${esc(starting)}</div>`)
+    : !turns.length && persistOn ? says("Swarm", "fm", `Persistent mode is on. Describe the long job in your own words and press Enter. I plan it a round at a time and run each round myself, a supervisor looks every round over, and I keep going until the job is done${persistHours ? " or " + hoursLabel(persistHours).toLowerCase() + " have passed" : ""}. Nothing waits for you; anything you type while it runs is added to the job.<div class="muted small" style="margin-top:8px">For example: “search the web for every 1890s newspaper mention of the Hartwell family in Ayrshire, and keep one list with the date, the paper and the address of each.” Jobs with something to count work best.</div>`)
+    : !turns.length ? says("Swarm", "fm", `Tell me what you want done, in your own words. I will work out a plan, show it to you, and when you say run, the agents do it and I write up what they found right here.<div class="muted small" style="margin-top:8px">For example: “go through every markdown file in D:\\notes and write me one page that says what each one is about, then list the ones that look out of date.”</div>`) : "";
+  let noteEl = document.getElementById("turn-note");
+  if (note) {
+    if (!noteEl) { noteEl = document.createElement("div"); noteEl.id = "turn-note"; noteEl.className = "turn"; }
+    if (noteEl.dataset.html !== note) { noteEl.dataset.html = note; noteEl.innerHTML = note; changed = true; }
+    box.appendChild(noteEl);
+  }
+  if (changed && near) sc.scrollTop = sc.scrollHeight;
+}
+$("thread").onclick = async e => {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const act = b.dataset.act;
+  if (act === "run") { const r = await api("/api/plan-run", { turn: +b.dataset.turn }); if (r.ok) { job = r.job; store.set("job", job); openDrawer("livewrap"); } tick(); }
+  else if (act === "drop") { await api("/api/plan-clear", { turn: +b.dataset.turn }); tick(); }
+  else if (act === "stopjob") { await api("/api/stop-job", {}); tick(); }
+  else if (act === "persist-stop") { await api("/api/persist-stop", {}); tick(); }
+  else if (act === "open-mission") { await api("/api/open-mission", {}); }
+  else if (act === "copy") { copyTurn(b); }
+  else {      // files / report: show them for that job, in the folded section below
+    job = b.dataset.job; store.set("job", job); openDrawer("more");
+    await tick();
+    if (act === "files") { await showResults(true); $("results").scrollIntoView({ behavior: "smooth", block: "start" }); }
+    else { $("report").style.display = "none"; await showReport(); $("report").scrollIntoView({ behavior: "smooth", block: "start" }); }
+  }
+};
+$("newconv").onclick = async () => { const r = await api("/api/new-conversation", {}); if (r.ok) { for (const k in turnDrawn) delete turnDrawn[k]; } tick(); loadRecents(); };
+$("ask").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (!$("planit").disabled) $("planit").click(); } });
+
+// Send: if no swarm is running, start the one that is selected, then hand the request to the foreman.
+// If the foreman's last plan came with questions, what you send is your answer to them.
+$("planit").onclick = async () => {
+  const typed = $("ask").value.trim();
+  if (!typed) { $("ask").focus(); return; }
+  const text = typed + takeAttached();
+  const turns = (last && last.turns) || [], latest = turns[turns.length - 1];
+  const answering = latest && latest.status === "ready" && latest.questions && latest.questions.length;
+  $("ask").value = "";
+  if (!(last && last.status && last.status.up) && !(last && last.mission && last.mission.active)) {
+    starting = "Starting the swarm first (about 10 seconds)…"; if (last) render(last);
+    await api("/api/start", { lineup, agents, computer: $("computer").checked });
+    let upNow = false;
+    for (let i = 0; i < 150 && !upNow; i++) {
+      await sleep(1000);
+      const s = await api("/api/state?job=" + encodeURIComponent(job));
+      upNow = !!(s.status && s.status.up);
+      if (!upNow && !s.busy && i > 4) break;      // it gave up: the log says why (usually: does not fit)
+    }
+    if (!upNow) { starting = "The swarm did not start. " + ((last && last.log || []).filter(l => /NOT STARTED|EXPECTED|FAILED|missing/.test(l)).slice(-2).join(" ") || "Look at the Log in the side panel, or pick a smaller swarm from the menu under the box."); $("ask").value = text; tick(); return; }
+  }
+  starting = "";
+  if (answering) { await api("/api/plan-clear", { turn: latest.id }); await api("/api/plan", { text: latest.request, answers: text }); }
+  else await api("/api/plan", { text, ...persistBody() });
+  tick();
+};
+// Results: what the job actually produced (the end products, not the report table).
+async function showResults(open) {
+  const box = $("results");
+  if (!open) { box.style.display = "none"; return; }
+  const r = await api("/api/results?job=" + encodeURIComponent(job));
+  let html = `<div class="row" style="justify-content:space-between; align-items:center"><b>What "${esc(job)}" produced</b><button id="closeresults">Close</button></div>`;
+  if (r.note) html += `<p class="muted">${esc(r.note)}</p>`;
+  if (r.changed_files && r.changed_files.length) html += `<p><b>Files it changed on this PC (${r.changed_files.length}):</b> <span class="muted">${r.changed_files.map(esc).join(" · ")}. The originals are kept; the Report has the undo command.</span></p>`;
+  const kb = n => n < 1024 ? n + " bytes" : (n / 1024).toFixed(n < 10240 ? 1 : 0) + " KB";
+  const fileBlock = f => `<h4>${esc(f.file)} <span class="muted" style="font-weight:400">· ${kb(f.bytes)} · ${f.binary ? "not a text file" : f.cut ? "showing the first " + f.text.length.toLocaleString() + " of " + f.chars.toLocaleString() + " characters" : "shown in full"} · from the step: ${esc(f.title)}</span>` +
+    ` <button class="mini" data-open="${esc(f.path)}">Open</button><button class="mini" data-reveal="${esc(f.path)}">Show in folder</button></h4>` +
+    (f.binary ? "" : `<pre>${esc(f.text)}${f.cut ? "\n[… the rest is in the file itself: press Open]" : ""}</pre>`);
+  const work = r.working || [];
+  html += `<p class="muted">${r.finals.length + (r.more_finals || 0)} finished result${r.finals.length === 1 ? "" : "s"} first` + (work.length ? `, then the ${work.length + (r.more_working || 0)} working file${work.length === 1 ? "" : "s"} the earlier steps wrote` : "") + `. Every file is whole on disk; one is only cut short here if it is longer than 60,000 characters, and its line says so.</p>`;
+  for (const f of r.finals) html += fileBlock(f);
+  if (work.length) html += `<details class="workfiles"><summary>Working files from the steps before (${work.length + (r.more_working || 0)})</summary>${work.map(fileBlock).join("")}</details>`;
+  if (!r.finals.length && !work.length && !r.note) html += `<p class="muted">Nothing finished yet.</p>`;
+  box.innerHTML = html; box.style.display = "block";
+  box.onclick = async e => { const b = e.target.closest("[data-open],[data-reveal]"); if (!b) return; const done = await api("/api/open", { path: b.dataset.open || b.dataset.reveal, reveal: !!b.dataset.reveal }); b.title = done.message || ""; if (done.message && /instead|not/.test(done.message)) b.textContent = "Shown in folder"; };
+  $("closeresults").onclick = () => showResults(false);
+}
+$("showresults").onclick = () => showResults($("results").style.display !== "block");
+// Speak instead of typing. With offline voice installed, the recording is turned into text on this PC by
+// the panel's own voice service: no internet, nothing leaves the machine. While you talk, what it has heard
+// so far appears in the box every couple of seconds; pressing Stop does one careful final pass. Without
+// offline voice it falls back to the browser's speech recognition, which needs the internet.
+(() => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $("mic"), hint = $("michint");
+  let rec = null, base = "", chunks = [], stream = null, timer = null, busy = false, stopping = false;
+  const idle = () => { rec = null; stopping = false; mic.disabled = false; mic.classList.remove("on"); mic.textContent = "🎤 Speak"; };
+  async function hear(final) {
+    if (!chunks.length || (busy && !final)) return;
+    while (busy) await sleep(80);
+    busy = true;
+    try {
+      const r = await fetch("/api/transcribe" + (final ? "" : "?fast=1"), { method: "POST", headers: { "X-Hive-Token": TOKEN, "Content-Type": "application/octet-stream" }, body: new Blob(chunks, { type: "audio/webm" }) });
+      const j = await r.json();
+      if (j.ok && (final || !stopping)) {
+        $("ask").value = base + j.text;
+        if (final) hint.textContent = j.text ? `Wrote out your ${Math.round(j.audio_s)} s recording on this PC in ${j.took_s.toFixed(1)} s. Fix anything it got wrong, then press Send.` : "I did not hear any speech in that. Check the microphone, then press Speak again.";
+      } else if (!j.ok && final) hint.textContent = j.error || "The voice service could not read that recording.";
+    } catch (e) { if (final) hint.textContent = "The voice service could not be reached. Is the panel still running?"; }
+    busy = false;
+  }
+  async function offline() {
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { hint.textContent = e.name === "NotAllowedError" ? "The microphone was blocked. Allow it for this page (the icon at the left of the address bar), then press Speak again." : "No microphone was found: " + e.message; return; }
+    api("/api/voice").catch(() => {});      // gets the voice service warm while you start talking
+    chunks = []; base = $("ask").value ? $("ask").value.trimEnd() + " " : "";
+    rec = new MediaRecorder(stream, MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? { mimeType: "audio/webm;codecs=opus" } : {});
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = async () => {
+      clearInterval(timer); stream.getTracks().forEach(t => t.stop());
+      mic.disabled = true; mic.textContent = "Writing it out…";
+      await hear(true);
+      idle();
+    };
+    rec.start(1000);
+    timer = setInterval(() => hear(false), 2500);
+    mic.classList.add("on"); mic.textContent = "■ Stop"; hint.textContent = "Listening, on this PC only (no internet needed). Speak normally, then press Stop.";
+  }
+  function online() {
+    rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = "en-US";
+    base = $("ask").value ? $("ask").value.trimEnd() + " " : "";
+    rec.onresult = e => {
+      let fixed = "", live = "";
+      for (const r of e.results) (r.isFinal ? (fixed += r[0].transcript) : (live += r[0].transcript));
+      $("ask").value = base + fixed + live;
+    };
+    rec.onerror = e => { hint.textContent = e.error === "not-allowed" ? "The microphone was blocked. Allow it for this page (the icon at the left of the address bar), then press Speak again." : e.error === "network" ? "The browser's speech recognition needs the internet and could not reach it. Type instead." : "Speech recognition stopped: " + e.error; };
+    rec.onend = idle;
+    rec.start(); mic.classList.add("on"); mic.textContent = "■ Stop"; hint.textContent = "Listening through the browser (needs the internet). Speak normally, then press Stop.";
+  }
+  mic.onclick = () => {
+    if (rec) { if (!stopping) { stopping = true; rec.stop(); } return; }
+    if (last && last.voice && navigator.mediaDevices && window.MediaRecorder) offline();
+    else if (SR) online();
+    else hint.textContent = "Offline voice is not installed and this browser has no speech recognition.";
+  };
+})();
+$("computer").checked = store.get("computer", "0") === "1";
+$("computer").onchange = e => store.set("computer", e.target.checked ? "1" : "0");
+$("start").onclick = () => api("/api/start", { lineup, agents, computer: $("computer").checked }).then(tick);
+$("stop").onclick = () => api("/api/stop", {}).then(tick);
+$("runjob").onclick = () => api("/api/run-job", { job }).then(tick);
+$("stopjob").onclick = () => api("/api/stop-job", {}).then(tick);
+$("openfolder").onclick = () => api("/api/open-folder", { job });
+async function showReport() {
+  const box = $("report");
+  if (box.style.display === "block") { box.style.display = "none"; return; }
+  const reportText = (await api("/api/report?job=" + encodeURIComponent(job))).text;
+  box.textContent = reportText;
+  const copyRep = document.createElement("button"); copyRep.className = "mini copyrep"; copyRep.textContent = "Copy the report";
+  copyRep.onclick = () => copyText(reportText, copyRep); box.prepend(copyRep);
+  box.style.display = "block";
+}
+$("showreport").onclick = showReport;
+
+// ---- 2026-12-21: the shell around the old page: side panel, menu chip with fly-outs, earlier conversations ----
+const icon = (name, cls) => `<svg class="ic${cls ? " " + cls : ""}"><use href="#i-${name}"/></svg>`;
+function openDrawer(section) {
+  document.body.classList.add("showdrawer"); store.set("drawer", "1");
+  if (section) { const d = $(section); d.open = true; setTimeout(() => d.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }
+}
+$("drawerbtn").onclick = () => { const on = document.body.classList.toggle("showdrawer"); store.set("drawer", on ? "1" : "0"); };
+$("drawerclose").onclick = () => { document.body.classList.remove("showdrawer"); store.set("drawer", "0"); };
+if (store.get("drawer", "0") === "1") document.body.classList.add("showdrawer");
+$("sidebtn").onclick = () => { document.body.classList.toggle("noside"); store.set("noside", document.body.classList.contains("noside") ? "1" : "0"); };
+if (store.get("noside", "0") === "1") document.body.classList.add("noside");
+
+let menuState = null;
+function closeMenus() { document.querySelectorAll(".menu").forEach(m => m.remove()); document.querySelectorAll(".chip.on").forEach(c => c.classList.remove("on")); menuState = null; }
+function menuPanel(items, level) {
+  const el = document.createElement("div"); el.className = "menu"; el.dataset.level = level;
+  items.forEach(it => {
+    if (it.sep) { el.insertAdjacentHTML("beforeend", '<div class="msep"></div>'); return; }
+    if (it.html !== undefined) { el.insertAdjacentHTML("beforeend", it.html); return; }      // an information block, not a choice
+    const b = document.createElement("button"); b.className = "mi" + (it.off ? " off" : ""); if (it.id) b.dataset.id = it.id;
+    b.innerHTML = `<span class="txt"><span class="l">${esc(it.label)}${it.tag || ""}</span>${it.sub ? `<div class="s">${esc(it.sub)}</div>` : ""}${it.sub2 ? `<div class="s s2">${esc(it.sub2)}</div>` : ""}</span>` +
+      (it.right ? `<span class="r${it.bad ? " no" : ""}">${esc(it.right)}</span>` : "") + (it.checked ? icon("check", "check") : "") +
+      (it.sw !== undefined ? `<span class="sw${it.sw ? " on" : ""}"></span>` : "") + (it.fly ? icon("chev", "chev") : "");
+    b.onclick = async e => {
+      e.stopPropagation();
+      if (it.off) return;
+      if (it.fly) { openFly(b, it, level); return; }
+      if (it.on) { const keep = it.keep || it.sw !== undefined; if (!keep) closeMenus(); await it.on(); if (keep) drawMenu(); }
+    };
+    el.appendChild(b);
+  });
+  el.onclick = e => e.stopPropagation();
+  return el;
+}
+function openMenu(anchor, build, where) {
+  const again = menuState && menuState.anchor === anchor;
+  closeMenus();
+  if (again) return;
+  anchor.classList.add("on");
+  menuState = { anchor, build, where, flyId: null };
+  drawMenu();
+}
+function drawMenu() {
+  if (!menuState) return;
+  document.querySelectorAll(".menu").forEach(m => m.remove());
+  const { anchor, build, where } = menuState, items = build(), panel = menuPanel(items, 0);
+  if (!anchor.isConnected) { closeMenus(); return; }
+  const r = anchor.getBoundingClientRect();
+  document.body.appendChild(panel);
+  if (where === "start") {      // above a chip, lined up with the chip's left edge (leaves room for a fly-out on the left)
+    panel.style.left = Math.max(8, Math.min(r.left, innerWidth - panel.offsetWidth - 8)) + "px";
+    panel.style.top = Math.max(8, r.top - panel.offsetHeight - 8) + "px";
+  } else if (where === "right") {      // beside a row in the left panel
+    panel.style.left = Math.min(r.right + 10, innerWidth - panel.offsetWidth - 8) + "px";
+    panel.style.top = Math.max(8, Math.min(r.top - 8, innerHeight - panel.offsetHeight - 8)) + "px";
+  } else {                      // above a chip under the box
+    panel.style.left = Math.max(8, Math.min(r.right - panel.offsetWidth, innerWidth - panel.offsetWidth - 8)) + "px";
+    panel.style.top = Math.max(8, r.top - panel.offsetHeight - 8) + "px";
+  }
+  if (menuState.flyId) { const b = panel.querySelector(`[data-id="${menuState.flyId}"]`), it = items.find(x => x.id === menuState.flyId); if (b && it) { menuState.flyId = null; openFly(b, it, 0); } }
+}
+function openFly(button, item, level) {
+  document.querySelectorAll(".menu").forEach(m => { if (+m.dataset.level > level) m.remove(); });
+  document.querySelectorAll(".mi.hot").forEach(m => m.classList.remove("hot"));
+  if (menuState.flyId === item.id) { menuState.flyId = null; return; }
+  button.classList.add("hot"); menuState.flyId = item.id;
+  const fly = menuPanel(item.fly(), level + 1), parent = button.closest(".menu").getBoundingClientRect();
+  if (item.slim) fly.classList.add("slim");
+  document.body.appendChild(fly);
+  const w = fly.offsetWidth, h = fly.offsetHeight;
+  fly.style.left = Math.max(8, parent.right + 6 + w <= innerWidth - 8 ? parent.right + 6 : parent.left - w - 6) + "px";
+  fly.style.top = Math.max(8, Math.min(parent.bottom - h, innerHeight - h - 8)) + "px";
+}
+document.addEventListener("click", closeMenus);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenus(); });
+
+// The swarm menu: the same choices as Swarm setup in the side panel, a click away from the box.
+const swarmUp = () => !!(last.status && last.status.up);
+// Does this swarm with this many agents fit on the card right now? The same sum the setup panel does:
+// what it was measured to need, plus the spare the panel keeps, against what is free at this moment.
+function fitOf(key, n) {
+  const g = last.sys && last.sys.gpu, p = last.plans[key][n];
+  if (!g || swarmUp()) return { p, ok: true, word: "" };
+  const free = g.total_gb - g.used_gb;
+  if (p.spills) return { p, ok: false, word: "too big for this card" };
+  const ok = p.vram_gb + last.safety_gb <= free;
+  return { p, ok, word: ok ? `fits · ${(free - p.vram_gb).toFixed(1)} GB spare` : `${(p.vram_gb + last.safety_gb - free).toFixed(1)} GB short` };
+}
+// This PC's numbers, shown at the top of the choices so the pick and what it costs are in one place.
+function pcInfo() {
+  const s = last, g = s.sys && s.sys.gpu, ram = s.sys && s.sys.ram, up = swarmUp(), f = fitOf(lineup, agents), p = f.p;
+  if (!g) return "";
+  const pct = (v, t) => Math.max(0, Math.min(100, 100 * v / t));
+  const bar = (used, total, add, over) => `<div class="bar"><i class="used" style="width:${pct(used, total)}%"></i><i class="${over ? "over" : "add"}" style="width:${Math.min(100 - pct(used, total), pct(add, total))}%"></i></div>`;
+  const name = `${esc(s.lineups[lineup].label)} with ${agents} agent${agents > 1 ? "s" : ""}`;
+  return `<div class="minfo"><div class="mrow"><span>Graphics memory</span><b>${g.used_gb.toFixed(1)} of ${g.total_gb.toFixed(1)} GB in use · ${(g.total_gb - g.used_gb).toFixed(1)} GB free</b></div>` +
+    bar(g.used_gb, g.total_gb, up ? 0 : p.vram_gb, !f.ok) +
+    `<div class="mnote">${up ? "A swarm is running, so these numbers include it." : `${name} needs ${p.vram_gb.toFixed(1)} GB: <span class="${f.ok ? "ok" : "no"}">${esc(f.word)}</span>`}</div>` +
+    (ram ? `<div class="mrow"><span>Memory</span><b>${ram.used_gb.toFixed(1)} of ${ram.total_gb.toFixed(1)} GB in use</b></div>` + bar(ram.used_gb, ram.total_gb, up ? 0 : p.ram_gb, false) +
+      (up ? "" : `<div class="mnote">It needs about ${p.ram_gb.toFixed(1)} GB of that${p.tok_s ? `, and writes about ${Math.round(p.tok_s)} tokens a second with all ${agents} working` : ""}.</div>`) : "") +
+    `<div class="mlegend"><i class="lu"></i>in use now<i class="la"></i>this pick would add<i class="lo"></i>does not fit</div></div>`;
+}
+function whichItems() {
+  return [{ html: pcInfo() }, ...Object.entries(last.lineups).map(([key, l]) => { const f = fitOf(key, agents); return {
+    label: l.label, tag: l.tag ? ` <span class="tag">${esc(l.tag)}</span>` : "", sub: l.pick_when ? "Pick it when: " + l.pick_when : l.blurb,
+    sub2: `With ${agents} agent${agents > 1 ? "s" : ""}: ${f.p.vram_gb.toFixed(1)} GB of GPU memory, ${f.p.ram_gb.toFixed(1)} GB of RAM`,
+    right: f.word, bad: !f.ok, checked: key === lineup, keep: true, on: () => { lineup = key; store.set("lineup", key); render(last); } }; })];
+}
+function agentItems() {
+  return [{ html: pcInfo() }, ...[1, 2, 3, 4, 5, 6].map(n => { const f = fitOf(lineup, n), p = f.p; return {
+    label: n + (n === 1 ? " agent" : " agents"), sub: `${p.vram_gb.toFixed(1)} GB of GPU memory, ${p.ram_gb.toFixed(1)} GB of RAM` + (p.tok_s ? `, about ${Math.round(p.tok_s)} tokens a second in all` : ""),
+    right: f.word, bad: !f.ok, checked: n === agents, keep: true, on: () => { agents = n; store.set("agents", n); render(last); } }; })];
+}
+function toggleComputer() { $("computer").checked = !$("computer").checked; store.set("computer", $("computer").checked ? "1" : "0"); render(last); }
+function swarmMenu() {
+  const s = last, st = s.status || {}, up = !!st.up;
+  return [
+    { id: "which", label: "Which swarm", right: s.lineups[lineup].label, fly: whichItems },
+    { id: "agents", label: "Agents working at once", right: String(agents), fly: agentItems },
+    { label: "Computer use", sub: "Lets a job hand tasks to a real screen through NOCA. About 1 GB more GPU memory.", sw: $("computer").checked, on: toggleComputer },
+    { sep: true },
+    up ? { label: "Stop the swarm", sub: `Running now: ${s.lineups[st.lineup] ? s.lineups[st.lineup].label : st.lineup}, ${st.agents} agent${st.agents > 1 ? "s" : ""}. Frees the graphics card.`, on: () => api("/api/stop", {}).then(tick) }
+       : { label: "Start the swarm now", sub: "Sending a message starts it too.", off: !!s.busy, on: () => api("/api/start", { lineup, agents, computer: $("computer").checked }).then(tick) },
+    { sep: true },
+    { label: "What the agents are doing…", on: () => openDrawer("livewrap") },
+    { label: "Watch the computer…", sub: "Opens the sandbox desktop that computer tasks run on, in its own window. For watching only.", on: watchComputer },
+    { label: "Setup, what it costs, and a custom swarm…", on: () => openDrawer("setupwrap") },
+    { sep: true },
+    { label: "Troubleshooting view…", sub: "Every job, each step's record, the raw files and the panel's log. Hidden unless you open it here.",
+      on: () => { document.body.classList.add("advanced"); openDrawer("more"); } },
+  ];
+}
+$("chip-swarm").onclick = e => { e.stopPropagation(); if (last) openMenu($("chip-swarm"), swarmMenu); };
+$("chip-setup").onclick = e => { e.stopPropagation(); if (last) openMenu($("chip-setup"), swarmMenu); };      // the same menu, by its name
+$("swarmcard").onclick = e => {
+  const b = e.target.closest("[data-s]");
+  if (!b || !last || b.disabled) return;
+  e.stopPropagation();
+  const what = b.dataset.s;
+  if (what === "which") openMenu(b, whichItems, "right");
+  else if (what === "agents") openMenu(b, agentItems, "right");
+  else if (what === "computer") { closeMenus(); toggleComputer(); }
+  else if (what === "start") { closeMenus(); api("/api/start", { lineup, agents, computer: $("computer").checked }).then(tick); }
+  else if (what === "stop") { closeMenus(); api("/api/stop", {}).then(tick); }
+};
+
+// The chip under the box and the PC's numbers in the side panel.
+function renderShell(s) {
+  const st = s.status || {}, up = !!st.up, sys = s.sys || {}, g = sys.gpu, ram = sys.ram || {};
+  const name = up ? (s.lineups[st.lineup] ? s.lineups[st.lineup].label : st.lineup) : s.lineups[lineup].label, n = up ? st.agents : agents;
+  setHTML("chip-swarm", `<span class="cdot${up ? " up" : ""}"></span>${esc(name)} <span class="dim">${n} agent${n > 1 ? "s" : ""}${up ? ", running" : ""}</span>${icon("down")}`);
+  // The same setup, in the left panel: two rows that open their choices beside them, a switch, and Start or Stop.
+  setHTML("swarmcard", `<div class="schead">Swarm setup</div>
+    <button class="srow" data-s="which"><span>Which swarm</span><b>${esc(s.lineups[lineup].label)}</b>${icon("chev")}</button>
+    <button class="srow" data-s="agents"><span>Agents at once</span><b>${agents}</b>${icon("chev")}</button>
+    <button class="srow" data-s="computer"><span>Computer use</span><span class="sw${$("computer").checked ? " on" : ""}"></span></button>
+    <button class="sgo${up ? " stop" : " go"}" data-s="${up ? "stop" : "start"}" ${s.busy ? "disabled" : ""}>${s.busy ? esc(s.busy) + "…" : up ? "Stop the swarm" : "Start the swarm"}</button>`);
+  const bar = (used, total) => { const p = total ? Math.min(100, 100 * used / total) : 0; return `<div class="pbar"><i class="${p > 96 ? "full" : p > 85 ? "hot" : ""}" style="width:${p.toFixed(1)}%"></i></div>`; };
+  setHTML("pc",
+    (g ? `<div class="prow"><span>Graphics memory</span><b>${g.used_gb.toFixed(1)} / ${g.total_gb.toFixed(1)} GB</b></div>${bar(g.used_gb, g.total_gb)}
+          <div class="prow"><span>Graphics card</span><b>${g.util.toFixed(0)}% · ${g.temp.toFixed(0)}° · ${g.watts.toFixed(0)} W</b></div>${bar(g.util, 100)}` : "") +
+    `<div class="prow"><span>Processor</span><b>${(sys.cpu || 0).toFixed(0)}%</b></div>${bar(sys.cpu || 0, 100)}
+     <div class="prow"><span>Memory</span><b>${(ram.used_gb || 0).toFixed(0)} / ${(ram.total_gb || 0).toFixed(0)} GB</b></div>${bar(ram.used_gb || 0, ram.total_gb || 1)}`);
+}
+
+// Swarm lights: one light for the foreman, each agent, the reviewer and the second-try model, lit and coloured
+// by what it is doing right now. Refreshed with the agents' boxes, several times a second while a job runs.
+const LIGHT = { thinking: ["think", "Thinking"], writing: ["write", "Writing"], tool: ["work", "Working"], check: ["check", "Having its work checked"],
+                review: ["review", "Being reviewed"], waiting: ["wait", "Waiting for the model"] };
+function renderLights(live) {
+  const s = last, box = $("lights");
+  if (!s) return;
+  const st = s.status || {}, up = !!st.up, roles = st.roles || {};
+  if (!up && !live) { box.style.display = "none"; return; }
+  const label = key => (s.models[key] || {}).label || key || "";
+  const modelOf = role => roles[role] ? roles[role].label || label(roles[role].model) : "";
+  // Hover the name: which model it is and what its job is. Hover the action: what that action means and what it is on.
+  const lamp = (cls, who, what, whoTip, whatTip) => `<div class="lrow${cls ? " on " + cls : ""}"><span class="lamp"></span><b title="${esc(whoTip || "")}">${esc(who)}</b><span title="${esc(whatTip || "")}">${esc(what)}</span></div>`;
+  const MEANS = { thinking: "Thinking: reasoning about what to do next.", writing: "Writing: producing its output.",
+                  tool: "Working: using one of its tools (reading or writing a file, fetching a page, running Blender).",
+                  check: "The scripted check is testing what it wrote. If the check fails, it is told what was expected and tries again.",
+                  review: "A second model is reading its finished work and deciding whether it passes.", waiting: "Waiting for its turn on the model." };
+  const ms = (s.mission && s.mission.active && s.mission.stage) || "";      // what a persistent job is doing this minute
+  const planning = (s.plan && s.plan.status === "thinking") || /^Planning round/.test(ms), writing = (s.turns || []).some(t => t.run && t.run.running && t.run.note) || /^Writing the report/.test(ms);
+  const worker = modelOf("worker") || "the swarm's worker model";
+  let html = `<div class="schead">Swarm lights</div>` + lamp(planning ? "think" : writing ? "write" : "", "Foreman",
+    planning ? "Working out a plan" : writing ? "Writing the response" : "Idle",
+    `The foreman is ${worker}, the same model as the agents. It turns what you say into a plan with instructions for each agent, and writes the response when the job ends.`,
+    planning ? "Reading your message and the conversation so far, and turning it into steps with a check for each." : writing ? "Reading what the agents produced and writing the reply you will see in the conversation." : "Nothing to plan or write right now.");
+  // every agent the swarm has gets a light, whether or not it has been given a step yet
+  const seen = live ? live.workers : {}, workers = Object.entries(seen).sort();
+  const count = Math.max(roles.worker ? +roles.worker.slots || 0 : 0, +st.agents || 0);
+  const slots = [...new Set([...Array.from({ length: count }, (_, i) => "w" + (i + 1)), ...Object.keys(seen)])].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  for (const slot of slots) {
+    const w = seen[slot] || {}, phase = w.node ? LIGHT[w.phase] || ["work", "Working"] : null, n = slot.replace(/^w/, "");
+    const acts = w.activity || [], did = acts.length ? ` Last thing it did: ${acts[acts.length - 1]}.` : "";
+    html += lamp(phase ? phase[0] : "", "Agent " + n, phase ? phase[1] : "Idle",
+      `Agent ${n} is ${w.node && w.model ? w.model : worker}. Agents do the steps of a job, one step each at a time.`,
+      w.node ? `${MEANS[w.phase] || "Working on its step."} Its step: ${w.title || w.node}.${w.phase === "review" && w.reviewer ? ` The reviewer is ${w.reviewer}.` : ""}${did}` : "Waiting for a step to be handed to it.");
+  }
+  const inReview = workers.filter(([, w]) => w.node && w.phase === "review");
+  if (roles.judge || inReview.length) {
+    const who = (inReview[0] && inReview[0][1].reviewer) || modelOf("judge") || "the second model";
+    html += lamp(inReview.length ? "review" : "", "Reviewer", inReview.length ? `${who} is reviewing Agent ${inReview.map(([k]) => k.replace(/^w/, "")).join(" and ")}` : "Idle",
+      `The reviewer is ${who}. After a step passes its scripted check, the reviewer reads the work and either passes it or sends it back with what is missing. A model never reviews its own work.`,
+      inReview.length ? `Reading the finished work for: ${inReview.map(([, w]) => w.title || w.node).join("; ")}.` : "No finished work is waiting to be reviewed.");
+  }
+  if (roles.second) {
+    const name = modelOf("second"), first = modelOf("worker");
+    const rescuing = name !== first ? workers.filter(([, w]) => w.node && w.model === name) : [];
+    html += lamp(rescuing.length ? "work" : "", "Second try", rescuing.length ? `${name} has taken over Agent ${rescuing.map(([k]) => k.replace(/^w/, "")).join(" and ")}'s step` : "Idle",
+      `The second-try model is ${name}. It takes over a step the first model failed twice in the same way.`,
+      rescuing.length ? `Working on: ${rescuing.map(([, w]) => w.title || w.node).join("; ")}.` : "No step has needed a second model.");
+  }
+  if (s.mission && s.mission.active) {
+    const who = modelOf("judge") || modelOf("second") || worker, on = /^The supervisor is /.test(ms);
+    html += lamp(on ? "review" : "", "Supervisor", on ? ms.replace(/^The supervisor is l/, "L") : "Idle",
+      `The supervisor is ${who}, asked with a fresh context after every round of a persistent job. It sees your job as you worded it and what each round produced, and rules: on track, off track, stuck or finished, with the order for the next round.`,
+      on ? "Reading what the round produced against the job as you worded it." : "It looks in when a round ends.");
+  }
+  setHTML("lights", html);
+  box.style.display = "block";
+}
+
+// ---- 2026-12-22: Persistent mode. A job the swarm works on alone, round after round, for hours or days. ----
+// The three settings live in this window (like the swarm and the agent count) and go along with the message.
+let persistOn = store.get("persist", "0") === "1", persistHours = +store.get("persist_hours", "0") || 0, persistAuto = store.get("persist_autostart", "1") === "1";
+const HOURS = [[0, "Until the job is done"], [1, "1 hour"], [4, "4 hours"], [12, "12 hours"], [24, "1 day"], [72, "3 days"], [168, "7 days"]];
+const hoursLabel = h => (HOURS.find(x => x[0] === h) || [0, `${h} hours`])[1];
+const persistBody = () => persistOn ? { persistent: true, hours: persistHours, autostart: persistAuto, lineup, agents, computer: $("computer").checked } : {};
+const VERDICT = { on_track: "on track", off_track: "off track", stuck: "stuck", finished: "finished", unchecked: "not checked" };
+const clock = t => { const d = new Date(t * 1000), day = d.toDateString() === new Date().toDateString() ? "" : d.toLocaleDateString([], { weekday: "short" }) + " "; return day + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+const fmtLong = s => s < 3600 ? fmtTime(s) : s < 86400 ? `${Math.floor(s / 3600)}h ${String(Math.round(s % 3600 / 60)).padStart(2, "0")}m` : `${Math.floor(s / 86400)}d ${Math.round(s % 86400 / 3600)}h`;
+function setPersist(key, value) {
+  if (key === "on") { persistOn = value; store.set("persist", value ? "1" : "0"); }
+  else if (key === "hours") { persistHours = value; store.set("persist_hours", String(value)); }
+  else { persistAuto = value; store.set("persist_autostart", value ? "1" : "0"); }
+  if (last) render(last);
+}
+function persistMenu() {
+  const j = last && last.mission;
+  return [
+    { label: "Persistent mode", sub: "For jobs that take hours or days. The swarm works alone, round after round: the foreman plans a round, the agents do it, a supervisor rules on it, and the next round is planned from that. What it finds is kept as it goes, nothing waits for you, and it carries on after a restart.", sw: persistOn, on: () => setPersist("on", !persistOn) },
+    { sep: true },
+    { id: "plong", label: "How long", right: hoursLabel(persistHours), slim: true, fly: () => [
+      { label: HOURS[0][1], sub: "It stops when the supervisor rules that everything you asked for is done.", checked: !persistHours, keep: true, on: () => setPersist("hours", 0) },
+      { sep: true }, { html: '<div class="mhead">Or for a set time: it keeps finding more to do until then, then reports. Saying "for 6 hours" in your message works too, and wins.</div>' },
+      ...HOURS.slice(1).map(([h, label]) => ({ label, checked: persistHours === h, keep: true, on: () => setPersist("hours", h) }))] },
+    { label: "Start again after Windows restarts", sub: "While a job is running, the swarm starts by itself when you sign in to Windows and carries the job on. Nothing is left behind once the job ends.", sw: persistAuto, on: () => setPersist("auto", !persistAuto) },
+    { sep: true },
+    { label: "Open the job folder", sub: j ? `This conversation's job: ${j.rounds} round${j.rounds === 1 ? "" : "s"}, ${j.findings || 0} finished file${j.findings === 1 ? "" : "s"}, the plan, the supervisor's checks, the report.` : "This conversation has no persistent job yet.", off: !j, on: () => api("/api/open-mission", {}) },
+    ...(j && j.active ? [{ label: "Stop the persistent job", sub: "Ends it for good and reports what it has. What the rounds finished is kept.", on: () => api("/api/persist-stop", {}).then(tick) }] : []),
+  ];
+}
+$("chip-persist").onclick = e => { e.stopPropagation(); if (last) openMenu($("chip-persist"), persistMenu, "start"); };
+// The chip, the line above the box, and what the box says it is for.
+function renderPersist(s) {
+  const j = s.mission, running = !!(j && j.active);
+  $("chip-persist").classList.toggle("lit", persistOn);
+  setHTML("chip-persist", `<span class="pdot"></span>Persistent <span class="dim">${persistOn ? (persistHours ? hoursLabel(persistHours).toLowerCase() : "until done") : "off"}</span>${icon("down")}`);
+  $("ask").placeholder = running ? "Add something while it works. It becomes part of the job from the next round on." :
+    s.plan ? "Say more while I plan. It becomes part of the same request." :
+    persistOn ? "Describe the long job. The swarm works on it alone, round after round, until it is done. Enter sends." :
+    "Tell the swarm what you want, the way you would say it to Claude. Enter sends; Shift+Enter starts a new line.";
+  const bar = $("jobbar");
+  bar.classList.toggle("on", running);
+  if (!running) { drawn.jobbar = null; return; }
+  const bits = [j.until ? `until ${clock(j.until)}` : "until it is done", `round ${Math.max(1, j.rounds)}`, `${j.steps} step${j.steps === 1 ? "" : "s"} passed`];
+  if (j.findings) bits.push(`${j.findings} file${j.findings === 1 ? "" : "s"} kept`);
+  if (j.last_check) bits.push(`check ${j.last_check.n} at ${clock(j.last_check.t)}: ${VERDICT[j.last_check.verdict] || j.last_check.verdict}`);
+  if (j.waiting) bits.push(`${j.waiting} decided without you`);
+  setHTML("jobbar", `<span title="${esc(j.stage || "")}"><span class="spin">✻</span> <b>Persistent job</b> · ${esc(bits.join(" · "))}</span><span class="btns"><button data-p="folder">Job folder</button><button class="stop" data-p="stop">Stop</button></span>`);
+}
+$("jobbar").onclick = e => { const b = e.target.closest("[data-p]"); if (!b) return; if (b.dataset.p === "folder") api("/api/open-mission", {}); else api("/api/persist-stop", {}).then(tick); };
+// A persistent job in the conversation: every finished round as one folded line with the supervisor's ruling under
+// it (the part that only changes when a round ends), then what it is doing now, then the report.
+function persistTurn(t, s, you) {
+  const m = t.mission || { rounds: [] }, r = t.run || {};
+  // finished rounds and the things he said while it worked, oldest first
+  const items = [...m.rounds.filter(rd => rd.ended).map(rd => ({ at: rd.ended, rd })), ...(m.added || []).map(a => ({ at: a.at, a }))].sort((x, y) => x.at - y.at);
+  let fixed = you, block = `<div class="pintro">Persistent job${m.until ? ` · until ${clock(m.until)}` : " · until it is done"} · it plans and runs each round by itself</div>`;
+  const flush = () => { if (block) fixed += says("Swarm", "fm", block); block = ""; };
+  for (const it of items) {
+    if (it.a) { flush(); fixed += says("You", "you", esc(it.a.said)); block = `<div class="md" style="margin-bottom:10px">${md(it.a.response || "")}</div>`; continue; }
+    const rd = it.rd;
+    const head = rd.status === "rejected" ? `<b>Round ${rd.n}</b> · the plan could not be run, so it was planned again`
+      : `<b>Round ${rd.n}</b> · ${rd.done} of ${rd.total} steps passed${rd.minutes ? " · " + fmtLong(rd.minutes * 60) : ""}`;
+    block += `<details class="round" data-k="r${rd.n}"><summary>${head}</summary><div class="rbody">` +
+      (rd.summary ? `<div class="md">${md(rd.summary)}</div>` : rd.understanding ? `<div class="muted">${esc(rd.understanding)}</div>` : `<div class="muted">The write-up of this round is in the job folder (plan.md and findings.md).</div>`) +
+      (rd.text ? `<details class="planfold" data-k="p${rd.n}" style="margin-top:8px"><summary>The plan for this round (${rd.steps} step(s))</summary><pre class="plain">${esc(rd.text)}</pre></details>` : "") +
+      (rd.status === "rejected" ? "" : `<div class="row"><button class="mini" data-act="files" data-job="${esc(rd.job)}">Files it produced</button><button class="mini" data-act="report" data-job="${esc(rd.job)}">Report: every step</button></div>`) + `</div></details>`;
+    const c = rd.check;
+    if (c) block += `<div class="pcheck v-${esc(c.verdict)}" title="${esc(c.by ? `The supervisor is ${c.by}, asked with a fresh context: it sees your job as you worded it and what each round produced, not the foreman's reasoning.` : "")}"><span class="dotc"></span><span><span class="tline">Supervisor after round ${rd.n}: ${esc(VERDICT[c.verdict] || c.verdict)}. ${esc(c.why || "")}</span>` +
+      (c.instruction && c.verdict !== "finished" ? `<div class="tsum">⎿ Next round: ${esc(c.instruction)}</div>` : "") + `</span></div>`;
+  }
+  flush();
+  let body = "";
+  if (m.live) {
+    const cur = m.rounds[m.rounds.length - 1], n = cur ? cur.n : 1;
+    const counts = `${r.done || 0} of ${r.total || (cur && cur.steps) || "?"} steps passed` + (r.sent_back ? `, ${r.sent_back} sent back` : "");
+    if (r.running && r.note) body = `<div class="working"><span class="spin">✻</span> Round ${n}: ${esc(r.note.toLowerCase())}… <span class="muted">(${counts})</span></div>`;
+    else if (r.running) body = `<div class="working"><span class="spin">✻</span> Round ${n}: working… <span class="muted">(${counts} · ${r.working || 0} being worked on · ${fmtTime((r.now || 0) - (r.started || 0))} · ${fmtTok(r.tokens)} tokens)</span></div>`;
+    else body = `<div class="working"><span class="spin">✻</span> ${esc(m.stage || "Getting started")}…</div>` + (m.draft ? `<div class="md" style="margin-top:10px">${md(m.draft)}</div>` : "");
+    body = `<div class="pstage">${body}<div class="muted small" style="margin-top:6px">What each agent is doing is in the panel on the right. Anything you send now is added to the job.</div><div class="row" style="margin-top:8px"><button class="mini" style="margin-left:0" data-act="persist-stop">Stop the persistent job</button><button class="mini" data-act="open-mission">Job folder</button></div></div>`;
+  } else if (t.response) {
+    body = `<div class="md">${md(t.response)}</div><div class="row" style="margin-top:12px">${copyButton(t)}<button data-act="open-mission">Job folder: plan, findings, checks, report</button></div>`;
+  } else body = `<div class="muted">This persistent job is not running. Send a message with Persistent on to carry it on.</div>`;
+  return [fixed, `<div class="msg fm"><div class="body">${body}</div></div>`];      // no second "Swarm" label: it carries on from the rounds above
+}
+
+// Earlier conversations: New conversation keeps the old one; clicking one here brings it back.
+async function loadRecents() {
+  try {
+    const r = await api("/api/conversations");
+    setHTML("recents", r.list.map(c => `<button class="recent" data-conv="${esc(c.name)}" title="${esc(c.when)} · ${c.turns} message${c.turns === 1 ? "" : "s"}">${icon("chat")}<span>${esc(c.title)}</span></button>`).join("") ||
+      `<div class="muted small" style="padding:6px 10px">When you start a new conversation, the one before it is kept here.</div>`);
+  } catch (e) {}
+}
+$("recents").onclick = async e => {
+  const b = e.target.closest("[data-conv]");
+  if (!b) return;
+  const r = await api("/api/open-conversation", { name: b.dataset.conv });
+  if (!r.ok) { $("michint").textContent = r.error || "That conversation could not be opened."; return; }
+  for (const k in turnDrawn) delete turnDrawn[k];
+  await tick(); loadRecents();
+  $("scroll").scrollTop = $("scroll").scrollHeight;
+};
+loadRecents(); setInterval(loadRecents, 8000);
+
+// ---- 2026-12-22: a short message at the bottom, Watch the computer, Copy, and files attached to a message ----
+let flashTimer = 0;
+function flash(words, bad) {
+  document.querySelectorAll(".flash").forEach(f => f.remove());
+  const el = document.createElement("div"); el.className = "flash" + (bad ? " bad" : ""); el.textContent = words;
+  document.querySelector(".dock").appendChild(el);      // just above the box and its bars, whatever height they are
+  clearTimeout(flashTimer); flashTimer = setTimeout(() => el.remove(), bad ? 9000 : 5000);
+}
+async function watchComputer() {
+  const r = await api("/api/watch", {});
+  flash(r.ok ? r.note : (r.error || "The viewer could not be opened."), !r.ok);
+}
+// Copy: the response as it was written (its markdown), so it pastes cleanly into a document or another chat.
+async function copyText(words, button) {
+  let ok = true;
+  try { await navigator.clipboard.writeText(words); }
+  catch (e) {
+    const ta = document.createElement("textarea"); ta.value = words; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
+    ta.remove();
+  }
+  if (button) { const was = button.dataset.label || button.textContent; button.dataset.label = was; button.textContent = ok ? "Copied" : "Could not copy"; setTimeout(() => { button.textContent = was; }, 1400); }
+  return ok;
+}
+const copyButton = t => `<button data-act="copy" data-turn="${t.id}" title="Copy this response">Copy</button>`;
+function copyTurn(button) {
+  const t = ((last && last.turns) || []).find(x => String(x.id) === button.dataset.turn);
+  if (t && t.response) copyText(t.response, button); else flash("There is nothing to copy yet.", true);
+}
+
+// Files attached to a message: kept by the panel on this PC, and their full path goes into the message, which is
+// what lets the foreman give the agents that folder to read. The agents read text; a picture or a program is kept
+// but they cannot read it, and the chip says so.
+let attached = [], attachBatch = "";
+function drawAttached() {
+  $("attached").innerHTML = attached.map((a, i) => `<span class="att${a.readable ? "" : " no"}" title="${esc(a.path)}"><span>${esc(a.name)}</span><span class="muted">${a.size >= 1e6 ? (a.size / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(a.size / 1000)) + " KB"}${a.readable ? "" : " · not text: the agents cannot read it"}</span><button data-drop="${i}" title="Remove this file from the message">×</button></span>`).join("");
+}
+$("attached").onclick = e => { const b = e.target.closest("[data-drop]"); if (b) { attached.splice(+b.dataset.drop, 1); drawAttached(); } };
+async function attachFiles(files) {
+  for (const f of files) {
+    if (f.size > 25e6) { flash(`${f.name} is over 25 MB. Put it in a folder and give the swarm the folder's path instead.`, true); continue; }
+    if (!attachBatch) attachBatch = String(Date.now());
+    let r;
+    try {
+      r = await (await fetch(`/api/attach?name=${encodeURIComponent(f.name || "pasted")}&batch=${attachBatch}`,
+        { method: "POST", headers: { "X-Hive-Token": TOKEN, "Content-Type": "application/octet-stream" }, body: f })).json();
+    } catch (e) { r = { ok: false, error: "the panel did not answer" }; }
+    if (r.ok) attached.push(r); else flash(`${f.name} was not attached: ${r.error}.`, true);
+  }
+  drawAttached(); $("ask").focus();
+}
+// What Send adds to the message for the files, and then forgets them.
+function takeAttached() {
+  if (!attached.length) return "";
+  const note = "\n\nAttached files, saved on this PC (give the agents this folder with read access: " + attached[0].folder + "):\n" +
+    attached.map(a => `- ${a.path}` + (a.readable ? "" : " (not a text file: the agents cannot read it)")).join("\n");
+  attached = []; attachBatch = ""; drawAttached();
+  return note;
+}
+$("attach").onclick = () => $("attachfile").click();
+$("attachfile").onchange = e => { attachFiles([...e.target.files]); e.target.value = ""; };
+$("ask").addEventListener("paste", e => { const files = [...((e.clipboardData && e.clipboardData.files) || [])]; if (files.length) { e.preventDefault(); attachFiles(files); } });
+const talkBox = document.querySelector(".box.talk");
+talkBox.addEventListener("dragover", e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); talkBox.classList.add("dropping"); } });
+talkBox.addEventListener("dragleave", () => talkBox.classList.remove("dropping"));
+talkBox.addEventListener("drop", e => { talkBox.classList.remove("dropping"); const files = [...((e.dataTransfer && e.dataTransfer.files) || [])]; if (files.length) { e.preventDefault(); attachFiles(files); } });
+
+tick(); setInterval(tick, 1500); setInterval(liveTick, 400);
+</script>
+</body>
+</html>

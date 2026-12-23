@@ -1,0 +1,501 @@
+{
+ "inkling": {
+  "1": {
+   "vram_gb": 21.1,
+   "ram_gb": 17.8,
+   "load_s": 5.7,
+   "tok_s": 163.8,
+   "cpu_pct": 9.3,
+   "gpu_used_after_gb": 23.3,
+   "baseline_gb": 2.2,
+   "spills": false
+  },
+  "2": {
+   "vram_gb": 22.6,
+   "ram_gb": 17.8,
+   "load_s": 5.1,
+   "tok_s": 268.9,
+   "cpu_pct": 9.9,
+   "gpu_used_after_gb": 24.8,
+   "baseline_gb": 2.2,
+   "spills": false
+  },
+  "3": {
+   "vram_gb": 24.1,
+   "ram_gb": 17.8,
+   "load_s": 5.1,
+   "tok_s": 342.6,
+   "cpu_pct": 10.9,
+   "gpu_used_after_gb": 26.3,
+   "baseline_gb": 2.2,
+   "spills": false
+  },
+  "4": {
+   "vram_gb": 25.6,
+   "ram_gb": 17.8,
+   "load_s": 5.1,
+   "tok_s": 405.8,
+   "cpu_pct": 10.1,
+   "gpu_used_after_gb": 27.8,
+   "baseline_gb": 2.2,
+   "spills": false
+  },
+  "5": {
+   "vram_gb": 27.1,
+   "ram_gb": 17.8,
+   "load_s": 5.1,
+   "tok_s": 438.2,
+   "cpu_pct": 10.0,
+   "gpu_used_after_gb": 29.3,
+   "baseline_gb": 2.2,
+   "spills": false
+  },
+  "6": {
+   "vram_gb": 28.6,
+   "ram_gb": 17.8,
+   "load_s": 5.1,
+   "tok_s": 490.9,
+   "cpu_pct": 11.6,
+   "gpu_used_after_gb": 30.8,
+   "baseline_gb": 2.2,
+   "spills": false
+  }
+ },
+ "_when": "2026-12-20 18:45",
+ "ladder": {
+  "1": {
+   "vram_gb": 23.1,
+   "ram_gb": 17.8,
+   "load_s": 5.1,
+   "tok_s": 166.8,
+   "cpu_pct": 8.6,
+   "gpu_used_after_gb": 24.6,
+   "baseline_gb": 1.5,
+   "spills": false
+  },
+  "2": {
+   "vram_gb": 24.6,
+   "ram_gb": 17.8,
+   "load_s": 5.1,
+   "tok_s": 271.5,
+   "cpu_pct": 9.8,
+   "gpu_used_after_gb": 26.1,
+   "baseline_gb": 1.5,
+   "spills": false
+  },
+  "3": {
+   "vram_gb": 26.1,
+   "ram_gb": 17.8,
+   "load_s": 5.1,
+   "tok_s": 351.4,
+   "cpu_pct": 10.1,
+   "gpu_used_after_gb": 27.6,
+   "baseline_gb": 1.5,
+   "spills": false
+  },
+  "4": {
+   "vram_gb": 27.6,
+   "ram_gb": 17.8,
+   "load_s": 5.1,
+   "tok_s": 406.8,
+   "cpu_pct": 10.2,
+   "gpu_used_after_gb": 29.1,
+   "baseline_gb": 1.5,
+   "spills": false
+  },
+  "5": {
+   "vram_gb": 29.1,
+   "ram_gb": 17.8,
+   "load_s": 5.1,
+   "tok_s": 444.0,
+   "cpu_pct": 9.6,
+   "gpu_used_after_gb": 30.6,
+   "baseline_gb": 1.5,
+   "spills": false
+  },
+  "6": {
+   "vram_gb": 29.6,
+   "ram_gb": 18.9,
+   "load_s": 5.1,
+   "tok_s": 415.6,
+   "cpu_pct": 9.0,
+   "gpu_used_after_gb": 31.2,
+   "baseline_gb": 1.6,
+   "spills": true
+  }
+ },
+ "light": {
+  "1": {
+   "vram_gb": 12.3,
+   "ram_gb": 10.7,
+   "load_s": 3.6,
+   "tok_s": 148.4,
+   "cpu_pct": 7.8,
+   "gpu_used_after_gb": 13.8,
+   "baseline_gb": 1.5,
+   "spills": false
+  },
+  "2": {
+   "vram_gb": 13.3,
+   "ram_gb": 10.7,
+   "load_s": 3.6,
+   "tok_s": 275.3,
+   "cpu_pct": 12.5,
+   "gpu_used_after_gb": 14.8,
+   "baseline_gb": 1.5,
+   "spills": false
+  },
+  "3": {
+   "vram_gb": 14.2,
+   "ram_gb": 10.7,
+   "load_s": 3.6,
+   "tok_s": 378.2,
+   "cpu_pct": 12.3,
+   "gpu_used_after_gb": 15.7,
+   "baseline_gb": 1.5,
+   "spills": false
+  },
+  "4": {
+   "vram_gb": 15.2,
+   "ram_gb": 10.7,
+   "load_s": 3.6,
+   "tok_s": 465.4,
+   "cpu_pct": 11.9,
+   "gpu_used_after_gb": 16.7,
+   "baseline_gb": 1.5,
+   "spills": false
+  },
+  "5": {
+   "vram_gb": 16.2,
+   "ram_gb": 10.7,
+   "load_s": 3.5,
+   "tok_s": 553.7,
+   "cpu_pct": 11.4,
+   "gpu_used_after_gb": 17.7,
+   "baseline_gb": 1.5,
+   "spills": false
+  },
+  "6": {
+   "vram_gb": 17.2,
+   "ram_gb": 10.7,
+   "load_s": 3.6,
+   "tok_s": 608.4,
+   "cpu_pct": 12.1,
+   "gpu_used_after_gb": 18.7,
+   "baseline_gb": 1.5,
+   "spills": false
+  }
+ },
+ "_models": {
+  "gemma12": {
+   "1": {
+    "vram_gb": 8.1,
+    "ram_gb": 7.1,
+    "load_s": 3.6,
+    "tok_s": 149.1,
+    "cpu_pct": 8.2,
+    "gpu_used_after_gb": 9.9,
+    "baseline_gb": 1.8,
+    "spills": false
+   },
+   "2": {
+    "vram_gb": 9.0,
+    "ram_gb": 7.1,
+    "load_s": 3.5,
+    "tok_s": 249.9,
+    "cpu_pct": 12.3,
+    "gpu_used_after_gb": 10.8,
+    "baseline_gb": 1.8,
+    "spills": false
+   },
+   "3": {
+    "vram_gb": 10.0,
+    "ram_gb": 7.1,
+    "load_s": 3.5,
+    "tok_s": 371.2,
+    "cpu_pct": 9.6,
+    "gpu_used_after_gb": 11.7,
+    "baseline_gb": 1.7,
+    "spills": false
+   },
+   "4": {
+    "vram_gb": 11.0,
+    "ram_gb": 7.1,
+    "load_s": 3.6,
+    "tok_s": 469.8,
+    "cpu_pct": 13.5,
+    "gpu_used_after_gb": 12.7,
+    "baseline_gb": 1.7,
+    "spills": false
+   },
+   "5": {
+    "vram_gb": 11.9,
+    "ram_gb": 7.1,
+    "load_s": 3.6,
+    "tok_s": 561.9,
+    "cpu_pct": 13.3,
+    "gpu_used_after_gb": 13.6,
+    "baseline_gb": 1.7,
+    "spills": false
+   },
+   "6": {
+    "vram_gb": 12.9,
+    "ram_gb": 7.1,
+    "load_s": 3.6,
+    "tok_s": 623.9,
+    "cpu_pct": 12.7,
+    "gpu_used_after_gb": 14.6,
+    "baseline_gb": 1.7,
+    "spills": false
+   }
+  },
+  "qwen9": {
+   "1": {
+    "vram_gb": 6.4,
+    "ram_gb": 5.3,
+    "load_s": 3.6,
+    "tok_s": 213.6,
+    "cpu_pct": 10.5,
+    "gpu_used_after_gb": 8.1,
+    "baseline_gb": 1.7,
+    "spills": false
+   },
+   "2": {
+    "vram_gb": 7.5,
+    "ram_gb": 5.3,
+    "load_s": 3.6,
+    "tok_s": 379.1,
+    "cpu_pct": 8.0,
+    "gpu_used_after_gb": 9.2,
+    "baseline_gb": 1.7,
+    "spills": false
+   },
+   "3": {
+    "vram_gb": 8.5,
+    "ram_gb": 5.3,
+    "load_s": 3.6,
+    "tok_s": 525.6,
+    "cpu_pct": 15.0,
+    "gpu_used_after_gb": 10.3,
+    "baseline_gb": 1.8,
+    "spills": false
+   },
+   "4": {
+    "vram_gb": 9.6,
+    "ram_gb": 5.3,
+    "load_s": 3.6,
+    "tok_s": 654.6,
+    "cpu_pct": 13.5,
+    "gpu_used_after_gb": 11.4,
+    "baseline_gb": 1.8,
+    "spills": false
+   },
+   "5": {
+    "vram_gb": 10.6,
+    "ram_gb": 5.3,
+    "load_s": 3.6,
+    "tok_s": 775.0,
+    "cpu_pct": 14.3,
+    "gpu_used_after_gb": 12.4,
+    "baseline_gb": 1.8,
+    "spills": false
+   },
+   "6": {
+    "vram_gb": 11.7,
+    "ram_gb": 5.3,
+    "load_s": 3.6,
+    "tok_s": 875.2,
+    "cpu_pct": 12.8,
+    "gpu_used_after_gb": 13.5,
+    "baseline_gb": 1.8,
+    "spills": false
+   }
+  },
+  "bolt": {
+   "1": {
+    "vram_gb": 4.0,
+    "ram_gb": 3.6,
+    "load_s": 2.0,
+    "tok_s": 216.6,
+    "cpu_pct": 28.3,
+    "gpu_used_after_gb": 5.8,
+    "baseline_gb": 1.8,
+    "spills": false
+   },
+   "2": {
+    "vram_gb": 4.3,
+    "ram_gb": 3.6,
+    "load_s": 2.0,
+    "tok_s": 383.5,
+    "cpu_pct": 18.7,
+    "gpu_used_after_gb": 6.1,
+    "baseline_gb": 1.8,
+    "spills": false
+   },
+   "3": {
+    "vram_gb": 4.6,
+    "ram_gb": 3.6,
+    "load_s": 2.0,
+    "tok_s": 524.1,
+    "cpu_pct": 16.4,
+    "gpu_used_after_gb": 6.4,
+    "baseline_gb": 1.8,
+    "spills": false
+   },
+   "4": {
+    "vram_gb": 4.8,
+    "ram_gb": 3.6,
+    "load_s": 2.0,
+    "tok_s": 686.9,
+    "cpu_pct": 17.0,
+    "gpu_used_after_gb": 6.6,
+    "baseline_gb": 1.8,
+    "spills": false
+   },
+   "5": {
+    "vram_gb": 5.1,
+    "ram_gb": 3.6,
+    "load_s": 2.0,
+    "tok_s": 809.6,
+    "cpu_pct": 17.2,
+    "gpu_used_after_gb": 6.9,
+    "baseline_gb": 1.8,
+    "spills": false
+   },
+   "6": {
+    "vram_gb": 5.4,
+    "ram_gb": 3.6,
+    "load_s": 2.0,
+    "tok_s": 914.7,
+    "cpu_pct": 16.1,
+    "gpu_used_after_gb": 7.2,
+    "baseline_gb": 1.8,
+    "spills": false
+   }
+  },
+  "inkling": {
+   "1": {
+    "vram_gb": 12.1,
+    "ram_gb": 10.7,
+    "load_s": 5.1,
+    "tok_s": 165.9,
+    "cpu_pct": 9.9,
+    "gpu_used_after_gb": 13.9,
+    "baseline_gb": 1.8,
+    "spills": false
+   },
+   "2": {
+    "vram_gb": 13.6,
+    "ram_gb": 10.7,
+    "load_s": 5.1,
+    "tok_s": 260.3,
+    "cpu_pct": 12.3,
+    "gpu_used_after_gb": 15.4,
+    "baseline_gb": 1.8,
+    "spills": false
+   },
+   "3": {
+    "vram_gb": 15.2,
+    "ram_gb": 10.7,
+    "load_s": 5.1,
+    "tok_s": 346.7,
+    "cpu_pct": 10.5,
+    "gpu_used_after_gb": 17.0,
+    "baseline_gb": 1.8,
+    "spills": false
+   },
+   "4": {
+    "vram_gb": 16.5,
+    "ram_gb": 10.7,
+    "load_s": 5.1,
+    "tok_s": 400.8,
+    "cpu_pct": 10.6,
+    "gpu_used_after_gb": 18.4,
+    "baseline_gb": 1.9,
+    "spills": false
+   },
+   "5": {
+    "vram_gb": 18.1,
+    "ram_gb": 10.7,
+    "load_s": 5.1,
+    "tok_s": 449.7,
+    "cpu_pct": 11.9,
+    "gpu_used_after_gb": 19.9,
+    "baseline_gb": 1.8,
+    "spills": false
+   },
+   "6": {
+    "vram_gb": 19.6,
+    "ram_gb": 10.7,
+    "load_s": 5.1,
+    "tok_s": 474.3,
+    "cpu_pct": 10.8,
+    "gpu_used_after_gb": 21.4,
+    "baseline_gb": 1.8,
+    "spills": false
+   }
+  }
+ },
+ "lean": {
+  "1": {
+   "vram_gb": 12.1,
+   "ram_gb": 10.7,
+   "load_s": 5.1,
+   "tok_s": 166.3,
+   "cpu_pct": 8.2,
+   "gpu_used_after_gb": 13.9,
+   "baseline_gb": 1.8,
+   "spills": false
+  },
+  "2": {
+   "vram_gb": 13.6,
+   "ram_gb": 10.7,
+   "load_s": 5.0,
+   "tok_s": 270.0,
+   "cpu_pct": 10.4,
+   "gpu_used_after_gb": 15.3,
+   "baseline_gb": 1.7,
+   "spills": false
+  },
+  "3": {
+   "vram_gb": 15.1,
+   "ram_gb": 10.7,
+   "load_s": 5.1,
+   "tok_s": 336.4,
+   "cpu_pct": 10.4,
+   "gpu_used_after_gb": 16.8,
+   "baseline_gb": 1.7,
+   "spills": false
+  },
+  "4": {
+   "vram_gb": 16.6,
+   "ram_gb": 10.7,
+   "load_s": 5.1,
+   "tok_s": 387.1,
+   "cpu_pct": 10.5,
+   "gpu_used_after_gb": 18.3,
+   "baseline_gb": 1.7,
+   "spills": false
+  },
+  "5": {
+   "vram_gb": 18.1,
+   "ram_gb": 10.7,
+   "load_s": 5.1,
+   "tok_s": 436.0,
+   "cpu_pct": 10.3,
+   "gpu_used_after_gb": 19.8,
+   "baseline_gb": 1.7,
+   "spills": false
+  },
+  "6": {
+   "vram_gb": 19.6,
+   "ram_gb": 10.7,
+   "load_s": 5.1,
+   "tok_s": 479.4,
+   "cpu_pct": 10.0,
+   "gpu_used_after_gb": 21.3,
+   "baseline_gb": 1.7,
+   "spills": false
+  }
+ }
+}

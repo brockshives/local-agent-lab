@@ -1,0 +1,1 @@
+﻿Okay so I want you to go through every file in the Shopify bundle app, figure out what each one does, and then write me one page that explains how the whole thing fits together. After that, check the n8n workflows folder for anything that looks out of date, and give me a short list. Do not change any files, just read them. When you are done, open the report so I can look at it.

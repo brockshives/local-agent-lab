@@ -1,0 +1,63 @@
+# Everything the installer downloads or a run produces stays out of the repository.
+
+# downloaded tools and model files
+/llama.cpp/
+/llama-swap/
+/_downloads/
+/models/
+*.gguf
+*.part
+*.bad
+
+# written by setup\install.ps1 for this PC
+/local.json
+/config.yaml
+/config.yaml.bak-*
+/gguf_check_report.json
+/setup/.verified.json
+/launchers/bat/
+/chat-sandbox/*
+!/chat-sandbox/README.txt
+
+# Python
+__pycache__/
+*.pyc
+venv/
+
+# Agent Swarm: state, results, conversations, your own jobs
+/hive/run/
+/hive/logs/
+/hive/conversations/
+/hive/conversation.json
+/hive/custom.json
+/hive/search.json
+/hive/jobs/*/run*/
+/hive/jobs/*/out/
+/hive/jobs/*
+!/hive/jobs/selftest/
+!/hive/jobs/acceptance/
+!/hive/jobs/computer-test-sandbox/
+!/hive/jobs/computer-test-realpc-browser/
+!/hive/jobs/computer-test-realpc-terminal/
+/hive/tests/panel-shots/
+
+# AI Models launcher and NOCA: saved settings, task records, credentials
+/noca/menu/state.json
+/noca/menu/opencode-menu.json
+/noca/runs/
+/noca/repo/
+/noca/*.log
+/noca/realpc/ssh-password.txt
+/noca/realpc/ssh-host-key
+/noca/realpc/ready.json
+/noca/realpc/*.log
+/noca/realpc/*.err
+/noca/realpc/*.out
+
+# coding workers and tuning: results
+/swarm/runs/
+/bridge/test-result.txt
+/tuning/*.jsonl
+/tuning/logs/
+/hive/persistent/
+/hive/attachments/

@@ -1,0 +1,48 @@
+{
+ "name": "computer-test-sandbox",
+ "goal": "Read a web page's text through the sandbox computer's browser",
+ "constraints": [
+  "Change nothing on the computer."
+ ],
+ "done_when": [
+  "the answer file holds what the computer really shows"
+ ],
+ "join": "all",
+ "computer": {
+  "where": "sandbox",
+  "tools": [
+   "browser"
+  ],
+  "minutes": 8
+ },
+ "budget": {
+  "max_attempts": 2,
+  "max_minutes": 30,
+  "max_turns": 8,
+  "max_tokens_per_turn": 3000
+ },
+ "nodes": [
+  {
+   "id": "look",
+   "title": "Read a web page's text through the sandbox computer's browser",
+   "tools": [
+    "use_computer",
+    "write_file",
+    "read_file",
+    "list_files"
+   ],
+   "prompt": "Call use_computer with this task: 'Open the web browser, go to https://example.com and report all the text shown on the page, word for word.' Then write answer.txt containing only that text.",
+   "outputs": [
+    "answer.txt"
+   ],
+   "check": {
+    "cmd": [
+     "{python}",
+     "-I",
+     "checks/check.py",
+     "{work}"
+    ]
+   }
+  }
+ ]
+}

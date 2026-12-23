@@ -1,0 +1,13 @@
+# Line endings matter here. Everything is checked out with Unix line endings, exactly as it was tested
+# (the .sh files run inside WSL and break otherwise; job inputs are read by models and by check scripts),
+# except Windows script types, where batch files with goto labels are only reliable with Windows endings.
+* text=auto eol=lf
+*.cmd  text eol=crlf
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+*.ico  binary
+*.wav  binary
+*.webm binary
+*.png  binary
+# the expected transcripts for the voice test: kept byte for byte
+hive/voice/test-audio/*.txt -text

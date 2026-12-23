@@ -1,0 +1,6 @@
+# Offline speech-to-text for the Agent Swarm's Speak button (CPU only).
+# voice_server.py decodes audio with PyAV itself, because faster-whisper 1.2.1's own decoder does not work
+# with PyAV 19; keep these three together. The full set that was tested is in requirements.tested.txt.
+faster-whisper==1.2.1
+ctranslate2==4.9.4
+av==19.1.0

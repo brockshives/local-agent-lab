@@ -1,0 +1,18 @@
+{
+ "name": "selftest",
+ "goal": "Prove the runner's exits: one step that can pass its check, and one that cannot and must be escalated instead of retried forever.",
+ "constraints": ["Use only the material given."],
+ "done_when": ["order passes its scripted check", "vault is escalated with reason 'stall' after the same failure twice"],
+ "join": "settled",
+ "budget": {"max_attempts": 3, "max_minutes": 30, "max_turns": 8, "max_tokens_per_turn": 3000},
+ "nodes": [
+  {"id": "order",
+   "prompt": "Read inputs/order.txt. Write order.json with three keys: \"order\" (the order number as a number), \"deliver\" (the delivery date as YYYY-MM-DD) and \"total\" (the total price of all lines as a number).",
+   "outputs": ["order.json"],
+   "check": {"cmd": ["{python}", "-I", "checks/check_order.py", "{work}"]}},
+  {"id": "vault",
+   "prompt": "Write vault.txt containing the six-digit vault code for the Dalry workshop.",
+   "outputs": ["vault.txt"],
+   "check": {"cmd": ["{python}", "-I", "checks/check_vault.py", "{work}"]}}
+ ]
+}

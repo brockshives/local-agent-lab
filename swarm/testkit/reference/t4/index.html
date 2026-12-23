@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prairie IT | Managed IT for small business</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <p class="brand">Prairie IT</p>
+    <nav aria-label="Main">
+      <a href="#services">Services</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Managed IT that answers the phone</h1>
+      <p>Flat monthly pricing, local technicians, and security built in.</p>
+    </section>
+
+    <section id="services">
+      <h2>Services</h2>
+      <div class="grid">
+        <article class="service">
+          <h3>Help desk</h3>
+          <p>Unlimited remote support for your staff, with on-site visits when needed.</p>
+        </article>
+        <article class="service">
+          <h3>Backup and recovery</h3>
+          <p>Daily backups of servers and Microsoft 365, tested every month.</p>
+        </article>
+        <article class="service">
+          <h3>Security</h3>
+          <p>Managed antivirus, patching, and phishing training for every employee.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <h2>Pricing</h2>
+      <form id="quote-form" novalidate>
+        <label for="devices">Devices</label>
+        <input id="devices" name="devices" type="number" min="1" value="10">
+
+        <label for="servers">Servers</label>
+        <input id="servers" name="servers" type="number" min="0" value="0">
+
+        <label for="plan">Plan</label>
+        <select id="plan" name="plan">
+          <option value="basic">Basic</option>
+          <option value="standard" selected>Standard</option>
+          <option value="premium">Premium</option>
+        </select>
+
+        <fieldset>
+          <legend>Add-ons</legend>
+          <label><input type="checkbox" name="addOns" value="backup"> Backup</label>
+          <label><input type="checkbox" name="addOns" value="security"> Security</label>
+          <label><input type="checkbox" name="addOns" value="m365"> Microsoft 365</label>
+        </fieldset>
+
+        <label for="months">Contract length (months)</label>
+        <input id="months" name="months" type="number" min="1" value="12">
+
+        <p class="quote-result">Estimated: <output id="quote-total"></output></p>
+        <p id="quote-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="contact">
+      <h2>Contact</h2>
+      <form id="contact-form" novalidate>
+        <label for="contact-name">Name</label>
+        <input id="contact-name" name="name" type="text" autocomplete="name">
+        <p class="error" data-error-for="name"></p>
+
+        <label for="contact-email">Email</label>
+        <input id="contact-email" name="email" type="email" autocomplete="email">
+        <p class="error" data-error-for="email"></p>
+
+        <label for="contact-phone">Phone (optional)</label>
+        <input id="contact-phone" name="phone" type="tel" autocomplete="tel">
+        <p class="error" data-error-for="phone"></p>
+
+        <label for="contact-company">Company (optional)</label>
+        <input id="contact-company" name="company" type="text" autocomplete="organization">
+        <p class="error" data-error-for="company"></p>
+
+        <label for="contact-message">Message</label>
+        <textarea id="contact-message" name="message" rows="5"></textarea>
+        <p class="error" data-error-for="message"></p>
+
+        <button type="submit">Send</button>
+        <p id="contact-status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <p>Prairie IT, Lincoln, Nebraska</p>
+  </footer>
+</body>
+</html>

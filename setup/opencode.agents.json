@@ -1,0 +1,58 @@
+{
+  "about": "What setup/opencode_merge.py adds to the user's OpenCode config: display names for the local models and the chat agents the launchers start. Nothing else in the user's config is changed.",
+  "model_names": {
+    "swarm-inkling": "SWARM workers - Inkling 2 Mini + OpenCode adapter (4 at once)",
+    "qwen4": "Qwen 4 - best all-rounder, fastest (images OK)",
+    "qwen4-bigctx": "Qwen 4 - long documents (262K context)",
+    "qwen4-maxctx": "Qwen 4 - very long documents, slower (524K context, uses system RAM)",
+    "qwen4-uncensored": "Qwen 4 Uncensored - same model, refusals removed (images OK)",
+    "qwen4-uncensored-bigctx": "Qwen 4 Uncensored - long documents (262K context)",
+    "inkling": "Inkling 2 Mini - coding and agent tasks (images OK)",
+    "inkling-uncensored": "Inkling 2 Mini Uncensored - coding, refusals removed (images OK)",
+    "gemma-heretic": "Gemma 4 Heretic - most uncensored, slowest (text only)",
+    "gemma-heretic-bigctx": "Gemma 4 Heretic - long documents, slower when full (131K context)"
+  },
+  "agents": {
+    "chat-think": {
+      "description": "Plain chat with a local model, thinking ON (the default launchers use this): no tools at all. Works for every local model.",
+      "mode": "primary",
+      "prompt": "You are a helpful assistant in a plain chat. You have no tools and no files here, so never say you will check, search or open anything. Answer directly from your own knowledge in plain text.",
+      "permission": {"edit": "deny", "bash": "deny", "webfetch": "deny", "external_directory": "deny"},
+      "tools": {"*": false}
+    },
+    "chat-fast-qwen": {
+      "description": "Fast plain chat for the Qwen 4 models: thinking OFF, with the sampler settings Qwen's model card gives for non-thinking mode. No tools.",
+      "mode": "primary",
+      "prompt": "You are a helpful assistant in a plain chat. You have no tools and no files here, so never say you will check, search or open anything. Answer directly from your own knowledge in plain text.",
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "presence_penalty": 1.5,
+      "chat_template_kwargs": {"enable_thinking": false},
+      "permission": {"edit": "deny", "bash": "deny", "webfetch": "deny", "external_directory": "deny"},
+      "tools": {"*": false}
+    },
+    "chat": {
+      "description": "Fast plain chat, thinking OFF: no tools at all. Used by the 'Chat (fast)' launcher for Gemma.",
+      "mode": "primary",
+      "prompt": "You are a helpful assistant in a plain chat. You have no tools and no files here, so never say you will check, search or open anything. Answer directly from your own knowledge in plain text.",
+      "chat_template_kwargs": {"enable_thinking": false},
+      "permission": {"edit": "deny", "bash": "deny", "webfetch": "deny", "external_directory": "deny"},
+      "tools": {"*": false}
+    },
+    "chat-inkling": {
+      "description": "Same as chat, for the Inkling models: no tools, thinking effort set to its minimum (Inkling ignores enable_thinking).",
+      "mode": "primary",
+      "prompt": "You are a helpful assistant in a plain chat. You have no tools and no files here, so never say you will check, search or open anything. Answer directly from your own knowledge in plain text.",
+      "chat_template_kwargs": {"reasoning_effort": "none"},
+      "permission": {"edit": "deny", "bash": "deny", "webfetch": "deny", "external_directory": "deny"},
+      "tools": {"*": false}
+    }
+  },
+  "worker_agent": {
+    "description": "Local coding worker managed by Claude: edits files in its own folder only, no shell, no web",
+    "mode": "primary",
+    "model": "local/swarm-inkling",
+    "permission": {"edit": "allow", "bash": "deny", "webfetch": "deny", "external_directory": "deny"},
+    "tools": {"bash": false, "webfetch": false, "task": false, "websearch*": false}
+  }
+}

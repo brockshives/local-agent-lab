@@ -1,0 +1,153 @@
+{
+  "llama_server": "llama.cpp\\llama-server.exe",
+  "blender": "",
+  "models": {
+    "gemma12": {
+      "label": "Gemma 4 12B",
+      "publisher": "Google (official QAT Q4_0)",
+      "file": "google__gemma-4-12B-it-qat-q4_0-gguf\\gemma-4-12b-it-qat-q4_0.gguf",
+      "mmproj": "google__gemma-4-12B-it-qat-q4_0-gguf\\mmproj-gemma-4-12b-it-qat-q4_0.gguf",
+      "port": 9401,
+      "ctx_per_slot": 32768,
+      "reasoning_budget": 2048,
+      "args": [
+        "--temp",
+        "1.0",
+        "--top-p",
+        "0.95",
+        "--top-k",
+        "64"
+      ]
+    },
+    "qwen9": {
+      "label": "Qwen3.5 9B",
+      "publisher": "Alibaba Qwen (unsloth Q4_K_M)",
+      "file": "unsloth__Qwen3.5-9B-GGUF\\Qwen3.5-9B-Q4_K_M.gguf",
+      "mmproj": "unsloth__Qwen3.5-9B-GGUF\\mmproj-F16.gguf",
+      "port": 9402,
+      "ctx_per_slot": 32768,
+      "reasoning_budget": 2048,
+      "args": [
+        "--temp",
+        "0.6",
+        "--top-p",
+        "0.95",
+        "--top-k",
+        "20",
+        "--min-p",
+        "0.0"
+      ]
+    },
+    "bolt": {
+      "label": "Nemotron 3.5 Bolt E4B",
+      "publisher": "NVIDIA (official Q4_K_M)",
+      "file": "nvidia__NVIDIA-Nemotron-3.5-Bolt-E4B-4GB\\Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf",
+      "mmproj": "nvidia__NVIDIA-Nemotron-3.5-Bolt-E4B-4GB\\Nemotron-3.5-Bolt-E4B-mmproj-BF16.gguf",
+      "port": 9403,
+      "ctx_per_slot": 16384,
+      "reasoning_budget": 1024,
+      "args": [
+        "--temp",
+        "1.0",
+        "--top-p",
+        "0.95"
+      ]
+    },
+    "inkling": {
+      "label": "Inkling 2 Mini (3.5-bit)",
+      "publisher": "Thinking Machines (ISTA-DASLab GSQ-RCO IQ3_S)",
+      "file": "ISTA-DASLab__Inkling-2-Mini-GSQ-RCO-GGUF\\Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+      "mmproj": "ISTA-DASLab__Inkling-2-Mini-GSQ-RCO-GGUF\\mmproj-Inkling-2-Mini-BF16.gguf",
+      "port": 9404,
+      "ctx_per_slot": 40960,
+      "reasoning_budget": 4096,
+      "args": [
+        "--reasoning-effort",
+        "low"
+      ]
+    }
+  },
+  "lineups": {
+    "inkling": {
+      "label": "Inkling swarm",
+      "tag": "recommended",
+      "blurb": "Inkling 2 Mini does the work, Gemma 4 12B reviews it.",
+      "roles": {
+        "worker": {
+          "model": "inkling",
+          "slots": "N"
+        },
+        "judge": {
+          "model": "gemma12",
+          "slots": 2
+        }
+      },
+      "ladder": [
+        "worker"
+      ],
+      "pick_when": "Most jobs. It passed all 13 test tasks first try and finished the job about three times sooner than the others.",
+      "gives_up": "Takes most of the card, so no Blender render or game at the same time."
+    },
+    "ladder": {
+      "label": "Two-family ladder",
+      "tag": "long unattended runs",
+      "blurb": "Inkling workers first. A step they fail twice gets a second try from Gemma 4 12B. Each model reviews the other.",
+      "roles": {
+        "worker": {
+          "model": "inkling",
+          "slots": "N"
+        },
+        "second": {
+          "model": "gemma12",
+          "slots": 2
+        },
+        "judge": {
+          "model": "gemma12",
+          "slots": 2
+        }
+      },
+      "ladder": [
+        "worker",
+        "second"
+      ],
+      "pick_when": "Overnight runs or harder jobs, where you want as few steps as possible coming back to Claude.",
+      "gives_up": "2 GB more GPU memory than the Inkling swarm, so 5 agents at most."
+    },
+    "lean": {
+      "label": "Inkling only",
+      "tag": "leaves room on the GPU",
+      "blurb": "Inkling 2 Mini workers and nothing else.",
+      "pick_when": "You want the fast worker and about 10 GB of GPU left for a Blender render, and the job's steps are checked by scripts.",
+      "gives_up": "No second model: review questions in a job are skipped (the report says so) and nothing gets a second try.",
+      "roles": {
+        "worker": {
+          "model": "inkling",
+          "slots": "N"
+        }
+      },
+      "ladder": [
+        "worker"
+      ]
+    },
+    "light": {
+      "label": "Light swarm",
+      "tag": "smallest",
+      "blurb": "Gemma 4 12B does the work, Nemotron Bolt E4B reviews it.",
+      "roles": {
+        "worker": {
+          "model": "gemma12",
+          "slots": "N"
+        },
+        "judge": {
+          "model": "bolt",
+          "slots": 2
+        }
+      },
+      "ladder": [
+        "worker"
+      ],
+      "pick_when": "The GPU is busy with something big (a render, a game) and the job still needs a reviewer.",
+      "gives_up": "About three times slower than Inkling on the test job, and one step of 13 needed a second try."
+    }
+  }
+}

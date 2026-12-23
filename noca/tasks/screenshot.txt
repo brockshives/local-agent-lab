@@ -1,0 +1,1 @@
+Take a screenshot of the current desktop and describe what is visible. Do not interact with applications or change files on the target.

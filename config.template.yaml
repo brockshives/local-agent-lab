@@ -1,0 +1,202 @@
+# llama-swap configuration for the chat models: the template setup\render_config.py fills in.
+# {{LAB}} becomes the lab folder and {{MODELS}} the models folder. A model is written into config.yaml only if
+# every file it needs is in the models folder, so the launcher offers exactly what is installed.
+# One model is loaded at a time; asking for a different model swaps it in. Every server listens on 127.0.0.1 only.
+#
+# These settings were tuned by measurement on an RTX 5090 (32 GB):
+#   - Context: the largest window that stays fully on the card with about 3 GB to spare for the desktop.
+#     On a card with less memory render_config.py writes 32K windows instead; see SETUP.md "Smaller cards".
+#   - Thinking: on (the models' default). --reasoning-budget stops a runaway think after roughly 90 seconds
+#     and makes the model write its answer; it does not shorten normal thinking.
+#   - Reply length: no cap here (llama-server default). Clients set their own.
+#   - "-bigctx" / "-maxctx" entries are optional larger windows for long documents.
+# To change a setting for good, edit this template and run setup\render_config.py again, restart llama-swap,
+# then run tuning\verify.py <model> to see what is really running.
+
+healthCheckTimeout: 900
+logLevel: info
+
+macros:
+  "server": >-
+    {{LAB}}\llama.cpp\llama-server.exe
+    --host 127.0.0.1 --port ${PORT}
+    -ngl 99 -np 1 --jinja --no-webui
+
+  "budgetmsg": >-
+    --reasoning-budget-message "I have used my thinking budget. I will stop thinking and write the final answer now."
+
+  # Swarm entries set their own context and slot count (several workers share one loaded model).
+  "swarmbase": >-
+    {{LAB}}\llama.cpp\llama-server.exe
+    --host 127.0.0.1 --port ${PORT}
+    -ngl 99 --jinja --no-webui
+
+models:
+  "swarm-inkling":
+    name: "SWARM workers - Inkling 2 Mini + OpenCode adapter, 4 at once (text only)"
+    description: "Four coding workers sharing one model for Claude-managed jobs. Inkling 2 Mini UD-Q4_K_M plus the harness-hub OpenCode LoRA adapter. 40K context per worker."
+    cmd: >-
+      ${swarmbase}
+      -m {{MODELS}}\unsloth__Inkling-2-Mini-GGUF\Inkling-2-Mini-UD-Q4_K_M.gguf
+      --lora {{MODELS}}\harness-hub__Inkling-2-Mini-opencode-adapted-GGUF\Inkling-2-Mini-opencode-adapted-lora-F16.gguf
+      -c 163840 -np 4
+    ttl: 1800
+
+  "qwen4":
+    name: "Qwen 4 - best all-rounder, fastest (images OK, 131K context)"
+    description: "Alibaba Qwen 4 35B, original. Start here for general questions, writing, reasoning. unsloth UD-Q4_K_M. Thinking on."
+    cmd: >-
+      ${server}
+      -m {{MODELS}}\unsloth__Qwen4-35B-A3B-GGUF\Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
+      --mmproj {{MODELS}}\unsloth__Qwen4-35B-A3B-GGUF\mmproj-F16.gguf
+      -c 131072
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+      --reasoning-budget 16384 ${budgetmsg}
+    ttl: 900
+
+  "qwen4-bigctx":
+    name: "Qwen 4 - long documents (images OK, 262K context)"
+    description: "Same model as qwen4 with a 262K window, still fully on the GPU, using an 8-bit context cache. About 4 percent slower. For feeding in a long document."
+    cmd: >-
+      ${server}
+      -m {{MODELS}}\unsloth__Qwen4-35B-A3B-GGUF\Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
+      --mmproj {{MODELS}}\unsloth__Qwen4-35B-A3B-GGUF\mmproj-F16.gguf
+      -c 262144 -ctk q8_0 -ctv q8_0
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+      --reasoning-budget 16384 ${budgetmsg}
+    ttl: 900
+
+  "qwen4-maxctx":
+    name: "Qwen 4 - very long documents, slower (images OK, 524K context, uses system RAM)"
+    description: "Same model as qwen4 with a 524K window. Part of the model is kept in system RAM to make room, so it runs at about 60 percent of normal speed."
+    cmd: >-
+      ${server}
+      -m {{MODELS}}\unsloth__Qwen4-35B-A3B-GGUF\Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
+      --mmproj {{MODELS}}\unsloth__Qwen4-35B-A3B-GGUF\mmproj-F16.gguf
+      -c 524288 -ctk q8_0 -ctv q8_0 -ncmoe 8
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+      --reasoning-budget 16384 ${budgetmsg}
+    ttl: 900
+
+  "qwen4-uncensored":
+    name: "Qwen 4 Uncensored - same model, refusals removed (images OK, 131K context)"
+    description: "Qwen 4 35B modified by AtomicChat so it does not refuse. Compare against plain Qwen 4. AD-Q4_K_M, v6. Thinking on."
+    cmd: >-
+      ${server}
+      -m {{MODELS}}\AtomicChat__Qwen4-35B-A3B-Uncensored-GGUF\Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf
+      --mmproj {{MODELS}}\AtomicChat__Qwen4-35B-A3B-Uncensored-GGUF\mmproj-Qwen4-35B-A3B-F16.gguf
+      -c 131072
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+      --reasoning-budget 16384 ${budgetmsg}
+    ttl: 900
+
+  "qwen4-uncensored-bigctx":
+    name: "Qwen 4 Uncensored - long documents (images OK, 262K context)"
+    description: "Same model as qwen4-uncensored with a 262K window, still fully on the GPU, using an 8-bit context cache. About 5 percent slower."
+    cmd: >-
+      ${server}
+      -m {{MODELS}}\AtomicChat__Qwen4-35B-A3B-Uncensored-GGUF\Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf
+      --mmproj {{MODELS}}\AtomicChat__Qwen4-35B-A3B-Uncensored-GGUF\mmproj-Qwen4-35B-A3B-F16.gguf
+      -c 262144 -ctk q8_0 -ctv q8_0
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+      --reasoning-budget 16384 ${budgetmsg}
+    ttl: 900
+
+  "inkling":
+    name: "Inkling 2 Mini - coding and agent tasks (images OK, 262K context)"
+    description: "Thinking Machines Inkling 2 Mini, original. Built for coding and tool use. unsloth UD-Q4_K_M. Thinking on."
+    cmd: >-
+      ${server}
+      -m {{MODELS}}\unsloth__Inkling-2-Mini-GGUF\Inkling-2-Mini-UD-Q4_K_M.gguf
+      --mmproj {{MODELS}}\unsloth__Inkling-2-Mini-GGUF\mmproj-F16.gguf
+      -c 262144
+      --reasoning-budget 12288 ${budgetmsg}
+    ttl: 900
+
+  "inkling-uncensored":
+    name: "Inkling 2 Mini Uncensored - coding, refusals removed (images OK, 262K context)"
+    description: "Inkling 2 Mini modified by AtomicChat so it does not refuse. Compare against plain Inkling. AD-Q4_K. Thinking on."
+    cmd: >-
+      ${server}
+      -m {{MODELS}}\AtomicChat__Inkling-2-Mini-Uncensored-GGUF\Inkling-2-Mini-Uncensored-AD-Q4_K.gguf
+      --mmproj {{MODELS}}\AtomicChat__Inkling-2-Mini-Uncensored-GGUF\mmproj-Inkling-2-Mini-Uncensored-F16.gguf
+      -c 262144
+      --reasoning-budget 12288 ${budgetmsg}
+    ttl: 900
+
+  "gemma-heretic":
+    name: "Gemma 4 Heretic - most uncensored, slowest (text only, 80K context)"
+    description: "Google Gemma 4 31B with refusals removed by the Heretic tool. Highest uncensored score of the five. No image input. mradermacher Q4_K_M. Thinking on."
+    cmd: >-
+      ${server}
+      -m {{MODELS}}\mradermacher__gemma-4-31B-it-heretic-GGUF\gemma-4-31B-it-heretic.Q4_K_M.gguf
+      -c 81920
+      --temp 1.0 --top-p 0.95 --top-k 64
+      --reasoning-budget 6144 ${budgetmsg}
+    ttl: 900
+
+  "gemma-heretic-bigctx":
+    name: "Gemma 4 Heretic - long documents, slower when full (text only, 131K context)"
+    description: "Same model as gemma-heretic with a 131K window using an 8-bit context cache. Normal speed on short chats, about half speed when the window is nearly full."
+    cmd: >-
+      ${server}
+      -m {{MODELS}}\mradermacher__gemma-4-31B-it-heretic-GGUF\gemma-4-31B-it-heretic.Q4_K_M.gguf
+      -c 131072 -ctk q8_0 -ctv q8_0
+      --temp 1.0 --top-p 0.95 --top-k 64
+      --reasoning-budget 6144 ${budgetmsg}
+    ttl: 900
+
+  # ---- "fast" versions: thinking switched off at the server. Hidden from model pickers (unlisted).
+  # Used by the main launcher when Thinking is set to FAST together with computer control (NOCA cannot pass
+  # a per-request thinking switch). For plain chat the "Chat (fast)" launchers do the same per request.
+  "qwen4-fast":
+    unlisted: true
+    name: "Qwen 4 - thinking off"
+    cmd: >-
+      ${server}
+      -m {{MODELS}}\unsloth__Qwen4-35B-A3B-GGUF\Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
+      --mmproj {{MODELS}}\unsloth__Qwen4-35B-A3B-GGUF\mmproj-F16.gguf
+      -c 131072 --reasoning off
+      --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0.0 --presence-penalty 1.5
+    ttl: 900
+
+  "qwen4-uncensored-fast":
+    unlisted: true
+    name: "Qwen 4 Uncensored - thinking off"
+    cmd: >-
+      ${server}
+      -m {{MODELS}}\AtomicChat__Qwen4-35B-A3B-Uncensored-GGUF\Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf
+      --mmproj {{MODELS}}\AtomicChat__Qwen4-35B-A3B-Uncensored-GGUF\mmproj-Qwen4-35B-A3B-F16.gguf
+      -c 131072 --reasoning off
+      --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0.0 --presence-penalty 1.5
+    ttl: 900
+
+  "inkling-fast":
+    unlisted: true
+    name: "Inkling 2 Mini - thinking at its minimum"
+    cmd: >-
+      ${server}
+      -m {{MODELS}}\unsloth__Inkling-2-Mini-GGUF\Inkling-2-Mini-UD-Q4_K_M.gguf
+      --mmproj {{MODELS}}\unsloth__Inkling-2-Mini-GGUF\mmproj-F16.gguf
+      -c 262144 --reasoning off
+    ttl: 900
+
+  "inkling-uncensored-fast":
+    unlisted: true
+    name: "Inkling 2 Mini Uncensored - thinking at its minimum"
+    cmd: >-
+      ${server}
+      -m {{MODELS}}\AtomicChat__Inkling-2-Mini-Uncensored-GGUF\Inkling-2-Mini-Uncensored-AD-Q4_K.gguf
+      --mmproj {{MODELS}}\AtomicChat__Inkling-2-Mini-Uncensored-GGUF\mmproj-Inkling-2-Mini-Uncensored-F16.gguf
+      -c 262144 --reasoning off
+    ttl: 900
+
+  "gemma-heretic-fast":
+    unlisted: true
+    name: "Gemma 4 Heretic - thinking off"
+    cmd: >-
+      ${server}
+      -m {{MODELS}}\mradermacher__gemma-4-31B-it-heretic-GGUF\gemma-4-31B-it-heretic.Q4_K_M.gguf
+      -c 81920 --reasoning off
+      --temp 1.0 --top-p 0.95 --top-k 64
+    ttl: 900

@@ -1,0 +1,1 @@
+Open the web browser, go to https://duckduckgo.com, search for the exact phrase "NVIDIA NOCA open computer agent", and report the title of the first search result. Do not sign in to anything, do not download anything, and do not change any files on the target.

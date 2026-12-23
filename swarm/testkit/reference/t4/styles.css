@@ -1,0 +1,58 @@
+:root {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --text: #1c2430;
+  --muted: #5a6675;
+  --accent: #0b6e4f;
+  --error: #b3261e;
+  --radius: 10px;
+  --gap: 1.25rem;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--gap);
+  background: var(--surface);
+}
+
+.brand { margin: 0; font-weight: 700; color: var(--accent); }
+
+nav a { margin-left: var(--gap); color: var(--text); }
+
+main { max-width: 60rem; margin: 0 auto; padding: var(--gap); }
+
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+
+.service, form {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: var(--gap);
+}
+
+form { display: grid; gap: 0.5rem; max-width: 32rem; }
+
+input, select, textarea, button { font: inherit; padding: 0.5rem; border-radius: var(--radius); }
+
+button { background: var(--accent); color: var(--surface); border: 0; cursor: pointer; }
+
+.error { margin: 0; color: var(--error); min-height: 1.25rem; }
+
+footer { padding: var(--gap); color: var(--muted); text-align: center; }
+
+@media (max-width: 40rem) {
+  .grid { grid-template-columns: 1fr; }
+  .site-header { flex-direction: column; gap: 0.5rem; }
+  nav a { margin: 0 0.5rem; }
+}

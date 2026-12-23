@@ -1,0 +1,32 @@
+{
+ "about": "Release archives the installer downloads from GitHub, with the size and SHA-256 each must have. extract_to is relative to the lab folder.",
+ "tools": [
+  {
+   "name": "llama.cpp",
+   "version": "b13269",
+   "profile": "swarm",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13269/llama-b13269-bin-win-cuda-13.5-x64.zip",
+   "size": 249168114,
+   "sha256": "7a5ccd3a7567f2d49ba5d9bc312e6a170e07185bf3ca5afd9001f863e8471772",
+   "extract_to": "llama.cpp"
+  },
+  {
+   "name": "llama.cpp CUDA runtime",
+   "version": "b13269",
+   "profile": "swarm",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13269/cudart-llama-bin-win-cuda-13.5-x64.zip",
+   "size": 426314199,
+   "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba",
+   "extract_to": "llama.cpp"
+  },
+  {
+   "name": "llama-swap",
+   "version": "v282",
+   "profile": "chat",
+   "url": "https://github.com/mostlygeek/llama-swap/releases/download/v282/llama-swap_282_windows_amd64.zip",
+   "size": 24869188,
+   "sha256": "d5d2eea487f06311119a2add87243cb5d2e309ae0ecf199813d6cdaa76f26ef4",
+   "extract_to": "llama-swap"
+  }
+ ]
+}
